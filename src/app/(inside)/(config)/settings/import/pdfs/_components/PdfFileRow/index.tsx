@@ -216,6 +216,13 @@ export function PdfFileRow({
           </Grid.Root>
         )}
 
+        {/* Os avisos ficam juntos, logo abaixo das observações: o que pede
+            conferência aparece antes dos campos de acerto. */}
+        {blocker && (
+          <Notice variant="warning">
+            Este PDF ainda não entra na importação: {blocker}
+          </Notice>
+        )}
         {header?.notesPaymentTerms && (
           <Notice variant="warning">
             As observações citam o prazo {header.notesPaymentTerms}, diferente
@@ -342,11 +349,6 @@ export function PdfFileRow({
                 />
               </Grid.Item>
             </Grid.Root>
-            {blocker && (
-              <Notice variant="warning">
-                Este PDF ainda não entra na importação: {blocker}
-              </Notice>
-            )}
           </>
         )}
       </Card.Body>
