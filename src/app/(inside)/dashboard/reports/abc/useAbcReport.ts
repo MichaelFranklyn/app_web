@@ -8,7 +8,7 @@ import { useCallback, useMemo } from "react";
 
 import { formatPercent } from "../../utils";
 import { ReportFilters, ReportKpi } from "../interface";
-import { useLocalReportPage } from "../useLocalReportPage";
+import { useLocalPage } from "@/hooks/useLocalPage";
 import { safeRate } from "../utils";
 import { CLIENT_ABC_CURVE_QUERY } from "./gql";
 import { AbcCurveResponse, AbcRow } from "./interface";
@@ -64,8 +64,10 @@ export const useAbcReport = (filters: ReportFilters) => {
   const filterFields = useAbcFilters();
   const rows = table.displayedData;
 
-  const { currentPage, setCurrentPage, totalPages, pageRows } =
-    useLocalReportPage(rows, ABC_PER_PAGE);
+  const { currentPage, setCurrentPage, totalPages, pageRows } = useLocalPage(
+    rows,
+    ABC_PER_PAGE
+  );
 
   const kpis: ReportKpi[] = useMemo(() => {
     const totals = summarizeByClass(allRows);

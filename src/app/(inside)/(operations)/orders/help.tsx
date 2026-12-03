@@ -93,6 +93,8 @@ export const ORDER_COLUMN_HELP = {
     "Valor da mercadoria, sem IPI e sem imposto embutido — a base sobre a qual a fábrica calcula a comissão. No detalhe do pedido, o “Total do pedido” soma o IPI e o imposto e por isso é maior: é o que o cliente paga.",
   commission:
     "Comissão que este pedido gera para a representação. Só é calculada no faturamento: pedido não faturado aparece zerado.",
+  actions:
+    "Abrir ou editar o pedido, ou removê-lo. Pedido já faturado não pode ser removido: tem nota, boletos e comissão.",
 } as const;
 
 // ── Detalhe do pedido ────────────────────────────────────────────────────────

@@ -1,9 +1,11 @@
 "use client";
 
 import { Button } from "@/components/Button";
+import { Pagination } from "@/components/Pagination";
 import { QueryError } from "@/components/QueryError";
 import { Table } from "@/components/Table";
 import { Tooltip } from "@/components/Tooltip";
+import { useLocalPage } from "@/hooks/useLocalPage";
 import { formatDateDMY } from "@/utils/format/masks";
 import { plural } from "@/utils/format/plural";
 import { useQuery } from "@apollo/client/react";
@@ -17,6 +19,8 @@ import {
 import { UndoBatchModal } from "./UndoBatchModal";
 
 const COLUMNS = 4;
+const PER_PAGE = 10;
+const EMPTY: HistoryImportBatch[] = [];
 
 /**
  * Importações de histórico já feitas, mais recentes primeiro, com "Ver
@@ -30,7 +34,13 @@ export function HistoryBatchesCard() {
     useQuery<HistoryImportBatchesResponse>(HISTORY_IMPORT_BATCHES_QUERY, {
       fetchPolicy: "cache-and-network",
     });
-  const batches = data?.orderHistoryImportBatches ?? [];
+  const batches = data?.orderHistoryImportBatches ?? EMPTY;
+  // Parâmetro próprio: a tela de PDFs tem outra lista paginada (os lotes).
+  const { currentPage, setCurrentPage, totalPages, pageRows } = useLocalPage(
+    batches,
+    PER_PAGE,
+    "importsPage"
+  );
 
   if (!loading && !error && batches.length === 0) return null;
 
@@ -58,7 +68,7 @@ export function HistoryBatchesCard() {
               </Table.Cell>
             </Table.Row>
           ) : (
-            batches.map((batch) => (
+            pageRows.map((batch) => (
               <Table.Row key={batch.id}>
                 <Table.Cell card="title">
                   <div className="flex flex-col items-start gap-2">
@@ -126,6 +136,19 @@ export function HistoryBatchesCard() {
           )}
         </Table.Body>
       </Table.Table>
+
+      {totalPages > 1 && (
+        <Table.Footer>
+          <Table.Footer.Info>
+            {`${plural(batches.length, "importação", "importações")} · página ${currentPage} de ${totalPages}`}
+          </Table.Footer.Info>
+          <Pagination.Smart
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
+        </Table.Footer>
+      )}
     </Table.Root>
   );
 }

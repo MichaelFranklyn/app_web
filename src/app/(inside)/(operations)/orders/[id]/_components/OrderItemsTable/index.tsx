@@ -72,8 +72,13 @@ interface Props {
   clientId?: string | null;
   /** Fábrica cobra IPI no pedido: exibe a alíquota por item e o IPI nos totais. */
   ipiInOrder?: boolean;
-  /** Pedido faturado, entregue ou cancelado: os itens só são lidos. */
-  isLocked?: boolean;
+  /**
+   * Por que os itens não mudam mais (faturado, entregue, cancelado) — `null`
+   * enquanto ainda podem mudar. A frase vai no cabeçalho da própria tabela:
+   * acima dela empurrava a caixa de itens para baixo do resumo financeiro e
+   * as duas ficavam desalinhadas (pedido do usuário, 02/12/2026).
+   */
+  lockReason?: string | null;
   /** Atualiza o detalhe do pedido (totais) após mudanças nos itens. */
   onOrderChanged?: () => void;
 }
@@ -83,9 +88,10 @@ export function OrderItemsTable({
   factoryId,
   clientId,
   ipiInOrder = false,
-  isLocked = false,
+  lockReason = null,
   onOrderChanged,
 }: Props) {
+  const isLocked = lockReason !== null;
   const invalidateClient = useInvalidateQueriesClient();
   const { data, loading, error, refetch } = useQuery<OrderItemsResponse>(
     ORDER_ITEMS_QUERY,
@@ -196,6 +202,14 @@ export function OrderItemsTable({
     <Table.Root sort={table.sort}>
       <Table.CardHead>
         <Table.CardHead.Title>Itens do pedido</Table.CardHead.Title>
+        {/* Explica por que os botões de item sumiram: botão ausente sem
+            explicação parece defeito. Texto cinza, não alerta — é o caso comum
+            de todo pedido faturado, não um problema. */}
+        {lockReason && (
+          <Table.CardHead.Description>
+            Itens não podem mais ser alterados. {lockReason}
+          </Table.CardHead.Description>
+        )}
         <Table.CardHead.Actions>
           {showSearch && (
             <Filters

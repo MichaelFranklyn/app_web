@@ -15,6 +15,7 @@ export function DeleteOrderModal({
   onRemoveOptimistic,
   onCommit,
   onRollback,
+  onDeleted,
   open,
   onOpenChange,
 }: DeleteOrderModalProps) {
@@ -40,7 +41,7 @@ export function DeleteOrderModal({
         )
       }
       title="Remover pedido"
-      description={`Remover o pedido ${orderCode}? Ele sai das listas e dos totais da fábrica. Esta ação não pode ser desfeita.`}
+      description={`Remover o pedido ${orderCode}? Ele sai das listas e dos totais. Esta ação não pode ser desfeita.`}
       confirmLabel="Remover"
       successMessage="Pedido removido"
       onBeforeConfirm={() => onRemoveOptimistic(orderId)}
@@ -54,6 +55,9 @@ export function DeleteOrderModal({
       }}
       onSuccess={() => {
         onCommit();
+        onDeleted?.();
+        // O pedido some de /orders, dos KPIs, da aba da fábrica e da última
+        // compra do cliente — quem estiver em cache refaz a busca.
         void invalidateClient(ORDER_CACHE_FIELDS);
       }}
       onError={onRollback}

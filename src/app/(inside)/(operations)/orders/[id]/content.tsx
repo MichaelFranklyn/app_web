@@ -12,7 +12,6 @@ import { ClientRequestBanner } from "./_components/ClientRequestBanner";
 import { InstallmentsCard } from "./_components/InstallmentsCard";
 import { InvoiceReversalsCard } from "./_components/InvoiceReversalsCard";
 import { ReopeningsCard } from "./_components/ReopeningsCard";
-import { ItemsLockedBanner } from "./_components/ItemsLockedBanner";
 import { OrderDetailHeader } from "./_components/OrderDetailHeader";
 import { OrderDetailSkeleton } from "./_components/OrderDetailSkeleton";
 import { OrderItemsTable } from "./_components/OrderItemsTable";
@@ -87,16 +86,15 @@ export default function OrderDetailContent({
 
       <PaymentMinimumBanner order={order} />
 
-      <div className="desktop-xl:flex-row flex flex-col gap-20">
+      <div className="desktop:flex-row flex flex-col gap-20">
         <Card.Header.Group>
           <div
             className="flex min-w-0 flex-1 flex-col gap-12"
             data-tour="order-items"
           >
-            <ItemsLockedBanner reason={itemsLock} />
             <OrderItemsTable
               orderId={order.id}
-              isLocked={itemsLock !== null}
+              lockReason={itemsLock}
               factoryId={order.factory?.id ?? null}
               clientId={order.client?.id ?? null}
               ipiInOrder={order.ipiInOrder}
@@ -133,12 +131,12 @@ export default function OrderDetailContent({
             Abaixo do desktop o resumo vem ANTES dos itens: no celular o total
             ficava depois de toda a lista e das parcelas, e é a primeira
             pergunta de quem abre o pedido (crítica de 23/11/2026).
-            Lado a lado só a partir do desktop-xl: a tabela de itens tem 9
-            colunas e, dividindo a linha com os 320px do resumo, cortava
-            Subtotal e Ações em notebook (1366px). Abaixo de 1600px o resumo
-            sobe e a tabela fica com a largura toda (23/11/2026). */}
+            Lado a lado já a partir do desktop (1024px): entre 1024 e 1600 o
+            resumo chegou a subir para cima da tabela, mas aí ocupava a
+            largura toda da tela (pedido do usuário, 02/12/2026). A tabela de
+            itens rola para o lado quando as 9 colunas não cabem. */}
         <div
-          className="desktop-xl:w-[320px] desktop-xl:self-start max-desktop-xl:order-first flex w-full shrink-0 flex-col gap-12"
+          className="desktop:w-[320px] desktop:self-start max-desktop:order-first flex w-full shrink-0 flex-col gap-12"
           data-tour="order-summary"
         >
           <OrderSummaryCard order={order} />

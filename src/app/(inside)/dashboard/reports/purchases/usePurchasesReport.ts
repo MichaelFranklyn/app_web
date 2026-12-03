@@ -8,7 +8,7 @@ import { useQuery } from "@apollo/client/react";
 import { useCallback, useMemo } from "react";
 
 import { ReportFilters, ReportKpi } from "../interface";
-import { useLocalReportPage } from "../useLocalReportPage";
+import { useLocalPage } from "@/hooks/useLocalPage";
 import { CLIENT_FACTORY_PURCHASES_QUERY } from "./gql";
 import { PurchaseRow, PurchasesReportResponse } from "./interface";
 import {
@@ -78,8 +78,10 @@ export const usePurchasesReport = (filters: ReportFilters) => {
 
   const rows = table.displayedData;
 
-  const { currentPage, setCurrentPage, totalPages, pageRows } =
-    useLocalReportPage(rows, PURCHASES_PER_PAGE);
+  const { currentPage, setCurrentPage, totalPages, pageRows } = useLocalPage(
+    rows,
+    PURCHASES_PER_PAGE
+  );
 
   const kpis: ReportKpi[] = useMemo(() => {
     const needAttention = report.atRiskRows + report.inactiveRows;

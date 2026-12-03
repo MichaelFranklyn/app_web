@@ -15,6 +15,15 @@ import { ORDER_STATUS_LABELS, ORDER_STATUS_TONE } from "../../utils";
 import { clientName, factoryName } from "@/utils/company";
 import { formatOrderNumber } from "@/utils/orderNumber";
 import { visibleCommission } from "@/utils/commission";
+import { canDeleteOrder } from "@/app/(inside)/_shared/orderStatus";
+import { OrderRowActions } from "./OrderRowActions";
+
+/** Remoção otimista: some da lista na hora, volta se a API recusar. */
+export interface OrderRemoval {
+  onRemoveOptimistic: (id: string) => void;
+  onCommit: () => void;
+  onRollback: () => void;
+}
 
 interface Props {
   items: Order[];
@@ -38,6 +47,8 @@ interface Props {
   /** O que dizer quando a lista vem vazia, também por aba. */
   emptyTitle?: string;
   emptyDescription?: string;
+  /** Liga o "Remover pedido" no "⋯" de cada linha que ainda pode sair. */
+  removal: OrderRemoval;
 }
 
 export function OrdersTable({
@@ -55,6 +66,7 @@ export function OrdersTable({
   title = "Lista de pedidos",
   emptyTitle = "Nenhum pedido encontrado",
   emptyDescription = 'Use "Novo pedido" para registrar o primeiro pedido.',
+  removal,
 }: Props) {
   return (
     <Table.Root sort={sort} data-tour="orders-table">
@@ -128,15 +140,18 @@ export function OrdersTable({
             >
               Comissão
             </Table.Head>
+            <Table.Head align="right" title={ORDER_COLUMN_HELP.actions}>
+              Ações
+            </Table.Head>
           </Table.Row>
         </Table.Header>
 
         <Table.Body>
           {loading && items.length === 0 ? (
-            <Table.Skeleton columns={8} rows={8} />
+            <Table.Skeleton columns={9} rows={8} />
           ) : items.length === 0 ? (
             <Table.Row>
-              <Table.Cell colSpan={8}>
+              <Table.Cell colSpan={9}>
                 <EmptyState.Root flat>
                   <EmptyState.Icon>
                     <Receipt />
@@ -231,6 +246,24 @@ export function OrdersTable({
 
                 <Table.Cell variant="dim" align="right" card="hidden">
                   {formatMoney(visibleCommission(order))}
+                </Table.Cell>
+
+                {/* O "⋯" é botão: o clique nele (e no menu, que sobe pelo
+                    portal) não navega pela linha — ver Table.Row. */}
+                <Table.Cell card="actions">
+                  <OrderRowActions
+                    orderId={order.id}
+                    orderCode={formatOrderNumber(order.number)}
+                    remove={
+                      canDeleteOrder(order.status, order.invoicedAt)
+                        ? {
+                            ...removal,
+                            orderId: order.id,
+                            orderCode: formatOrderNumber(order.number),
+                          }
+                        : undefined
+                    }
+                  />
                 </Table.Cell>
               </Table.Row>
             ))

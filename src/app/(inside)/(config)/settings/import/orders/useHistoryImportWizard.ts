@@ -20,11 +20,6 @@ export function useHistoryImportWizard() {
     sellerOptions: options.sellerOptions,
   });
   const run = useHistoryRun();
-  // Cliente que falta é opção: quem já cadastrou tudo prefere ver o que não
-  // bateu a ganhar um cliente com o CNPJ digitado errado. Produto que falta
-  // já vem ligado: sem ele o item cai e o pedido soma menos que o da planilha.
-  const [createMissingClients, setCreateMissingClients] = useState(false);
-  const [createMissingProducts, setCreateMissingProducts] = useState(true);
   // Só liga pelo botão da conferência, depois de a pessoa ver quem e qual fábrica.
   const [grantSellerAccess, setGrantSellerAccess] = useState(false);
 
@@ -41,8 +36,10 @@ export function useHistoryImportWizard() {
     return {
       ...built,
       quantityUnit: sheet.quantityUnit,
-      createMissingClients,
-      createMissingProducts,
+      // Sempre: cliente e produto que faltam entram marcados para conferir
+      // depois (pedido do usuário, 02/12/2026 — a escolha só atrapalhava).
+      createMissingClients: true,
+      createMissingProducts: true,
       grantSellerAccess,
     };
   };
@@ -68,12 +65,6 @@ export function useHistoryImportWizard() {
     setStep(step + 1);
   };
 
-  /** Na conferência: cadastra os produtos que faltam e confere de novo. */
-  const includeMissingProducts = async () => {
-    setCreateMissingProducts(true);
-    await run.check({ ...input(), createMissingProducts: true });
-  };
-
   /** Na conferência: libera a fábrica aos vendedores que não a atendem e confere de novo. */
   const includeSellerAccess = async () => {
     setGrantSellerAccess(true);
@@ -92,11 +83,6 @@ export function useHistoryImportWizard() {
     options,
     matches,
     run,
-    createMissingClients,
-    setCreateMissingClients,
-    createMissingProducts,
-    setCreateMissingProducts,
-    includeMissingProducts,
     includeSellerAccess,
     canAdvance,
     next,

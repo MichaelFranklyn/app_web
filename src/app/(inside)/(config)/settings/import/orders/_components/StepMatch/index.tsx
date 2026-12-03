@@ -9,7 +9,6 @@ import { Title } from "@/components/Title";
 import { plural, pluralWord } from "@/utils/format/plural";
 import { Info } from "lucide-react";
 
-import { CreateMissingOptions } from "../../../_components/CreateMissingOptions";
 import { MatchOption } from "../../../interface";
 import { STATUS_OPTIONS } from "../../../utils";
 import { ValueMatchRow } from "../ValueMatchRow";
@@ -33,10 +32,6 @@ interface Props {
   statusValues: string[];
   statusMatches: Record<string, string | null>;
   onStatusMatch: (value: string, id: string | null) => void;
-  createClients: boolean;
-  onCreateClients: (value: boolean) => void;
-  createProducts: boolean;
-  onCreateProducts: (value: boolean) => void;
   pending: number;
 }
 
@@ -130,12 +125,6 @@ export function StepMatch(props: Props) {
           </Card.Body>
         </Card.Root>
       )}
-      <CreateMissingOptions
-        createClients={props.createClients}
-        onCreateClients={props.onCreateClients}
-        createProducts={props.createProducts}
-        onCreateProducts={props.onCreateProducts}
-      />
     </div>
   );
 }

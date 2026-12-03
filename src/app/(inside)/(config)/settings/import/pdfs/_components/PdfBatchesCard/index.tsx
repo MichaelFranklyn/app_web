@@ -2,8 +2,11 @@
 
 import { Badge } from "@/components/Badges";
 import { EmptyState } from "@/components/EmptyState";
+import { Pagination } from "@/components/Pagination";
 import { QueryError } from "@/components/QueryError";
 import { Table } from "@/components/Table";
+import { useLocalPage } from "@/hooks/useLocalPage";
+import { plural } from "@/utils/format/plural";
 import { useQuery } from "@apollo/client/react";
 import { FileText } from "lucide-react";
 
@@ -18,6 +21,7 @@ import {
 import { PdfBatchRowActions } from "../PdfBatchRowActions";
 
 const COLUMNS = 5;
+const PER_PAGE = 10;
 
 /**
  * Lotes de PDFs já abertos, mais recentes primeiro: clicar na linha leva ao
@@ -32,6 +36,12 @@ export function PdfBatchesCard() {
   const payload = data?.orderPdfImportBatches;
   const batches = payload?.status ? (payload.data ?? []) : [];
   const failed = error ?? (payload && !payload.status);
+  // Parâmetro próprio: a tela tem outra lista paginada (importações feitas).
+  const { currentPage, setCurrentPage, totalPages, pageRows } = useLocalPage(
+    batches,
+    PER_PAGE,
+    "batchesPage"
+  );
 
   return (
     <Table.Root>
@@ -73,7 +83,7 @@ export function PdfBatchesCard() {
               </Table.Cell>
             </Table.Row>
           ) : (
-            batches.map((batch) => {
+            pageRows.map((batch) => {
               const badge = batchBadge(batch);
               return (
                 <Table.Row key={batch.id} href={pdfBatchPath(batch.id)}>
@@ -110,6 +120,19 @@ export function PdfBatchesCard() {
           )}
         </Table.Body>
       </Table.Table>
+
+      {totalPages > 1 && (
+        <Table.Footer>
+          <Table.Footer.Info>
+            {`${plural(batches.length, "lote", "lotes")} · página ${currentPage} de ${totalPages}`}
+          </Table.Footer.Info>
+          <Pagination.Smart
+            currentPage={currentPage}
+            totalPages={totalPages}
+            onPageChange={setCurrentPage}
+          />
+        </Table.Footer>
+      )}
     </Table.Root>
   );
 }

@@ -24,11 +24,6 @@ export default function OrderHistoryImportContent() {
     options,
     matches,
     run,
-    createMissingClients,
-    setCreateMissingClients,
-    createMissingProducts,
-    setCreateMissingProducts,
-    includeMissingProducts,
     includeSellerAccess,
     canAdvance,
     next,
@@ -51,8 +46,8 @@ export default function OrderHistoryImportContent() {
             </PanelHeader.Heading>
             <PanelHeader.Description>
               Os pedidos antigos entram no status em que estavam, os faturados
-              com as parcelas que ainda vão vencer, e ensinam ao sistema o ritmo
-              de compra de cada cliente.
+              com as parcelas do prazo (as vencidas em aberto), e ensinam ao
+              sistema o ritmo de compra de cada cliente.
             </PanelHeader.Description>
           </PanelHeader.Left>
         </PanelHeader.Top>
@@ -109,10 +104,6 @@ export default function OrderHistoryImportContent() {
                 statusValues={matches.statusValues}
                 statusMatches={matches.statusMatches}
                 onStatusMatch={matches.setStatusMatch}
-                createClients={createMissingClients}
-                onCreateClients={setCreateMissingClients}
-                createProducts={createMissingProducts}
-                onCreateProducts={setCreateMissingProducts}
                 pending={matches.pending}
               />
             </Stepper.Item>
@@ -122,7 +113,6 @@ export default function OrderHistoryImportContent() {
                 localProblems={run.localProblems}
                 progress={run.progress}
                 running={run.running}
-                onIncludeMissingProducts={includeMissingProducts}
                 onIncludeSellerAccess={includeSellerAccess}
               />
             </Stepper.Item>

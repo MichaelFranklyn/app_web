@@ -58,9 +58,6 @@ export function usePdfImportWizard(initialBatchId: string | null) {
   // O que a pessoa acertou em cada PDF; `overrides` (abaixo) soma a isso o
   // que a leitura aprendeu da fábrica.
   const [typed, setOverrides] = useState<Record<string, PdfFileOverride>>({});
-  const [createMissingClients, setCreateMissingClients] = useState(false);
-  // Produto que falta já vem ligado: sem ele o item cai e o pedido soma menos.
-  const [createMissingProducts, setCreateMissingProducts] = useState(true);
   // Só liga pelo botão da conferência, depois de a pessoa ver quem e qual fábrica.
   const [grantSellerAccess, setGrantSellerAccess] = useState(false);
 
@@ -131,8 +128,10 @@ export function usePdfImportWizard(initialBatchId: string | null) {
     rows: build.rows,
     problems: build.problems,
     quantityUnit: "UNITS" as const,
-    createMissingClients,
-    createMissingProducts,
+    // Sempre: cliente e produto que faltam entram marcados para conferir
+    // depois (pedido do usuário, 02/12/2026 — a escolha só atrapalhava).
+    createMissingClients: true,
+    createMissingProducts: true,
     grantSellerAccess,
   });
 
@@ -228,12 +227,6 @@ export function usePdfImportWizard(initialBatchId: string | null) {
     }
   };
 
-  /** Na conferência: cadastra os produtos que faltam e confere de novo. */
-  const includeMissingProducts = async () => {
-    setCreateMissingProducts(true);
-    await run.check({ ...runInput(), createMissingProducts: true });
-  };
-
   /** Na conferência: libera a fábrica aos vendedores que não a atendem e confere de novo. */
   const includeSellerAccess = async () => {
     setGrantSellerAccess(true);
@@ -280,11 +273,6 @@ export function usePdfImportWizard(initialBatchId: string | null) {
     build,
     run,
     leave,
-    createMissingClients,
-    setCreateMissingClients,
-    createMissingProducts,
-    setCreateMissingProducts,
-    includeMissingProducts,
     includeSellerAccess,
     canAdvance,
     next,

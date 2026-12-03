@@ -3,7 +3,7 @@
 import { RowActions, type RowAction } from "@/components/RowActions";
 import { Pencil, Trash2 } from "lucide-react";
 import { ComponentProps, useState } from "react";
-import { DeleteOrderModal } from "../DeleteOrderModal";
+import { DeleteOrderModal } from "../../../../../_components/DeleteOrderModal";
 
 type Controlled = "open" | "onOpenChange";
 
