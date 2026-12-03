@@ -102,4 +102,49 @@ describe("splitAt", () => {
       ["2", "Areia"],
     ]);
   });
+
+  const header = ["COD.", "PRODUTO", "BRONZE", "SILVER", "GOLD"];
+
+  it("descarta o cabeçalho repetido no meio dos dados", () => {
+    const matrix = [
+      header,
+      ["A1", "Luva", "1", "2", "3"],
+      [...header],
+      ["B1", "Colete", "4", "5", "6"],
+    ];
+    const { rows, offLayoutRows } = splitAt(matrix, 0);
+    expect(rows.map((r) => r[0])).toEqual(["A1", "B1"]);
+    expect(offLayoutRows).toEqual([]);
+  });
+
+  it("aceita rótulo de categoria ao lado do cabeçalho repetido", () => {
+    const matrix = [
+      ["", ...header],
+      ["", "A1", "Luva", "1", "2", "3"],
+      ["SINALIZAÇÃO", ...header],
+      ["", "B1", "Colete", "4", "5", "6"],
+    ];
+    const { rows, offLayoutRows } = splitAt(matrix, 0);
+    expect(rows.map((r) => r[1])).toEqual(["A1", "B1"]);
+    expect(offLayoutRows).toEqual([]);
+  });
+
+  it("separa a seção com outro cabeçalho até o principal voltar", () => {
+    const matrix = [
+      header,
+      ["A1", "Luva", "1", "2", "3"],
+      ["CONDIÇÕES ESPECIAIS ACIMA DE 10.000 UNIDADES"],
+      ["COD.", "PRODUTO", "BRONZE", "GOLD", "MÚLTIPLO"],
+      ["A1", "Luva", "0,9", "0,8", "100"],
+      [" cod. ", "Produto", "Bronze", "Silver", "Gold"],
+      ["C1", "Bota", "7", "8", "9"],
+    ];
+    const { rows, offLayoutRows } = splitAt(matrix, 0);
+    expect(rows.map((r) => r[0])).toEqual([
+      "A1",
+      "CONDIÇÕES ESPECIAIS ACIMA DE 10.000 UNIDADES",
+      "C1",
+    ]);
+    expect(offLayoutRows).toEqual([["A1", "Luva", "0,9", "0,8", "100"]]);
+  });
 });

@@ -4,7 +4,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useMemo } from "react";
 
 /**
- * Paginação em memória para os relatórios que chegam INTEIROS do backend.
+ * Paginação em memória para listas que chegam INTEIRAS do backend (relatórios,
+ * lotes de importação).
  *
  * Vários papéis daqui não são listas paginadas no servidor: a positivação, a
  * carteira, a curva ABC e as fábricas vêm de uma consulta só, porque esconder
@@ -19,12 +20,16 @@ import { useCallback, useMemo } from "react";
  * zerar a página junto — trocar de recorte e cair na página 4 de uma lista que
  * encolheu mostra tabela vazia.
  */
-export const useLocalReportPage = <T>(rows: T[], perPage: number) => {
+/**
+ * `param` é o nome da página na URL: duas listas na mesma tela precisam de
+ * nomes próprios, senão paginar uma pagina a outra junto.
+ */
+export const useLocalPage = <T>(rows: T[], perPage: number, param = "page") => {
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
 
-  const currentPage = Math.max(1, Number(searchParams.get("page")) || 1);
+  const currentPage = Math.max(1, Number(searchParams.get(param)) || 1);
 
   const push = useCallback(
     (patch: Record<string, string | null>) => {
@@ -46,8 +51,8 @@ export const useLocalReportPage = <T>(rows: T[], perPage: number) => {
 
   const setCurrentPage = useCallback(
     // Página 1 é o default: mantê-la fora da URL deixa o link limpo.
-    (page: number) => push({ page: page <= 1 ? null : String(page) }),
-    [push]
+    (page: number) => push({ [param]: page <= 1 ? null : String(page) }),
+    [push, param]
   );
 
   const totalPages = Math.max(1, Math.ceil(rows.length / perPage));

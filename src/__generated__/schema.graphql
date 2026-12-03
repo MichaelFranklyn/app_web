@@ -5339,7 +5339,7 @@ enum HistoryOrderStatus {
   CONFIRMED
   """Já mandado à fábrica. Entra confirmado, com o envio registrado."""
   SENT_TO_FACTORY
-  """Faturado: ganha as parcelas que ainda vão vencer, com a comissão delas."""
+  """Faturado: ganha as parcelas do prazo (as vencidas em aberto), com a comissão delas."""
   INVOICED
   """Entregue: como o faturado. É o status de quem não manda a coluna."""
   DELIVERED
@@ -5456,7 +5456,7 @@ type ImportOrderHistoryResult {
   productsCreated: Int!
   """Fábricas liberadas a vendedores (com `grantSellerAccess`)."""
   sellerAccessesGranted: Int!
-  """Parcelas a vencer lançadas para os pedidos faturados e entregues."""
+  """Parcelas lançadas para os pedidos faturados e entregues (vencidas ficam em aberto)."""
   installmentsCreated: Int!
   issues: [ImportHistoryIssue!]!
   """Produtos da planilha que não existem no catálogo (os mais citados primeiro)."""

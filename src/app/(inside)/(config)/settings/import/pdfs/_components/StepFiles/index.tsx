@@ -18,7 +18,6 @@ import { ThemeColor } from "@/lib/theme";
 import { ArrowLeftRight, Info, X } from "lucide-react";
 import { useState } from "react";
 
-import { CreateMissingOptions } from "../../../_components/CreateMissingOptions";
 import { MatchOption } from "../../../interface";
 import { STATUS_OPTIONS } from "../../../utils";
 import {
@@ -58,10 +57,6 @@ interface Props {
   defaults: PdfDefaults;
   onDefaults: (change: Partial<PdfDefaults>) => void;
   rowsCount: number;
-  createClients: boolean;
-  onCreateClients: (value: boolean) => void;
-  createProducts: boolean;
-  onCreateProducts: (value: boolean) => void;
   disabled: boolean;
   /** Volta ao passo 1 para trocar a fábrica; ausente quando ela já não muda. */
   onChangeFactory?: () => void;
@@ -295,16 +290,6 @@ export function StepFiles(props: Props) {
             disabled={props.disabled}
           />
         </div>
-      )}
-
-      {open.length > 0 && <Divider.Root />}
-      {open.length > 0 && (
-        <CreateMissingOptions
-          createClients={props.createClients}
-          onCreateClients={props.onCreateClients}
-          createProducts={props.createProducts}
-          onCreateProducts={props.onCreateProducts}
-        />
       )}
     </div>
   );

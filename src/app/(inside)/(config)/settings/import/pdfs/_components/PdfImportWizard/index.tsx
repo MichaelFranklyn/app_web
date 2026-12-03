@@ -122,10 +122,6 @@ export function PdfImportWizard({ initialBatchId }: Props) {
                     defaults={wizard.defaults}
                     onDefaults={wizard.setDefaults}
                     rowsCount={build.rows.length}
-                    createClients={wizard.createMissingClients}
-                    onCreateClients={wizard.setCreateMissingClients}
-                    createProducts={wizard.createMissingProducts}
-                    onCreateProducts={wizard.setCreateMissingProducts}
                     disabled={busy}
                     onChangeFactory={
                       form.factoryLocked
@@ -143,7 +139,6 @@ export function PdfImportWizard({ initialBatchId }: Props) {
                     step={3}
                     total={3}
                     describeRow={(row) => build.labels[row] ?? `Linha ${row}`}
-                    onIncludeMissingProducts={wizard.includeMissingProducts}
                     onIncludeSellerAccess={wizard.includeSellerAccess}
                   />
                 </Stepper.Item>

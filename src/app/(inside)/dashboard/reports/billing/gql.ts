@@ -6,7 +6,7 @@ import { gql } from "@apollo/client";
  * Vem inteiro numa consulta só (sem paginação de servidor) porque a agenda de
  * cobrança se lê por inteiro: esconder metade das parcelas de um mês num
  * documento de conferência é esconder justamente o boleto que se foi procurar.
- * A paginação da tela é local (ver `useLocalReportPage`).
+ * A paginação da tela é local (ver `useLocalPage`).
  */
 export const BILLING_REPORT_QUERY = gql`
   query BillingReport($from: Date, $to: Date, $sellerId: UUID) {

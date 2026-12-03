@@ -5,6 +5,12 @@ export type SheetMatrix = string[][];
 export interface SheetData {
   headers: string[];
   rows: string[][];
+  /**
+   * Linhas de uma seção da planilha com OUTRO cabeçalho (ex.: "condições
+   * especiais" com menos colunas). Lidas com o cabeçalho principal, os valores
+   * cairiam nas colunas erradas — por isso não entram em `rows`.
+   */
+  offLayoutRows?: string[][];
 }
 
 /** Arquivo aberto com todas as abas convertidas em matrizes de células. */
@@ -97,14 +103,49 @@ export const guessHeaderRow = (matrix: SheetMatrix): number => {
 
 const cleanCell = (cell: string): string => cell.replace(/\s+/g, " ").trim();
 
-/** Separa a matriz em cabeçalho + linhas de dados a partir da linha escolhida. */
+const normCell = (cell: string): string => cleanCell(cell).toLowerCase();
+
+type HeaderMatch = "same" | "other" | null;
+
+/**
+ * Compara a linha com o cabeçalho escolhido. "same": é o próprio cabeçalho
+ * repetido (planilhas de fábrica o repetem a cada categoria). "other": parece
+ * um cabeçalho (a maioria das células coincide com o principal na mesma
+ * posição), mas com colunas diferentes — começa outra seção. Linha de dados
+ * nunca coincide em 2+ posições com os títulos das colunas.
+ */
+const matchHeader = (row: string[], headers: string[]): HeaderMatch => {
+  const norm = headers.map((h) => h.toLowerCase());
+  const filled = row.flatMap((cell, i) => (normCell(cell) !== "" ? [i] : []));
+  const hits = filled.filter((i) => normCell(row[i]) === norm[i]).length;
+  if (hits < 2 || hits * 2 < filled.length) return null;
+  const headerFilled = norm.filter((h) => h !== "").length;
+  // Todas as colunas do principal presentes = o mesmo cabeçalho (uma célula a
+  // mais, como o rótulo da categoria na margem, não muda isso).
+  return hits === headerFilled ? "same" : "other";
+};
+
+/**
+ * Separa a matriz em cabeçalho + linhas de dados a partir da linha escolhida.
+ * Cabeçalho repetido no meio dos dados é descartado; uma seção com cabeçalho
+ * diferente vai para `offLayoutRows` até o cabeçalho principal reaparecer.
+ */
 export const splitAt = (
   matrix: SheetMatrix,
   headerIndex: number
 ): SheetData => {
   const headers = (matrix[headerIndex] ?? []).map(cleanCell);
-  const rows = matrix
-    .slice(headerIndex + 1)
-    .filter((row) => row.some((cell) => cell.trim() !== ""));
-  return { headers, rows };
+  const rows: string[][] = [];
+  const offLayoutRows: string[][] = [];
+  let offLayout = false;
+  for (const row of matrix.slice(headerIndex + 1)) {
+    if (!row.some((cell) => cell.trim() !== "")) continue;
+    const match = matchHeader(row, headers);
+    if (match) {
+      offLayout = match === "other";
+      continue;
+    }
+    (offLayout ? offLayoutRows : rows).push(row);
+  }
+  return { headers, rows, offLayoutRows };
 };

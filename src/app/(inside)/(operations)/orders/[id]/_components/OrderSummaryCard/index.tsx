@@ -125,9 +125,7 @@ export function OrderSummaryCard({ order }: Props) {
       <Card.Header>
         <Card.Header.Title>Resumo financeiro</Card.Header.Title>
       </Card.Header>
-      {/* Entre 1024 e 1600px o resumo ocupa a largura toda, acima da tabela
-          de itens (ver content.tsx): `wide` põe as linhas em duas colunas. */}
-      <Card.Body padding="compact" columns="wide">
+      <Card.Body padding="compact">
         {/* O separador é a borda do próprio Card.Item: um Divider a mais
             entre eles desenhava linha dupla. */}
         {rows.map((row) => (

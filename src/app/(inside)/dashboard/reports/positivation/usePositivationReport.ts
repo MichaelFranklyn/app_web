@@ -9,7 +9,7 @@ import { useCallback, useMemo } from "react";
 
 import { formatPercent } from "../../utils";
 import { ReportFilters, ReportKpi } from "../interface";
-import { useLocalReportPage } from "../useLocalReportPage";
+import { useLocalPage } from "@/hooks/useLocalPage";
 import { POSITIVATION_REPORT_QUERY } from "./gql";
 import { PositivationReportResponse, PositivationRow } from "./interface";
 import {
@@ -67,8 +67,10 @@ export const usePositivationReport = (filters: ReportFilters) => {
   const filterFields = usePositivationFilters(report.rows, report.factories);
   const rows = table.displayedData;
 
-  const { currentPage, setCurrentPage, totalPages, pageRows } =
-    useLocalReportPage(rows, POSITIVATION_PER_PAGE);
+  const { currentPage, setCurrentPage, totalPages, pageRows } = useLocalPage(
+    rows,
+    POSITIVATION_PER_PAGE
+  );
 
   const kpis: ReportKpi[] = useMemo(() => {
     const zeroed = report.walletClients - report.positivatedClients;

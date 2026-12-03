@@ -36,6 +36,7 @@ import {
 import { DeletePdfFileModal } from "../DeletePdfFileModal";
 import { PdfClientFields } from "../PdfClientFields";
 import { PdfLearnedNotice } from "../PdfLearnedNotice";
+import { useFactoryTermNames } from "./useFactoryTermNames";
 
 interface Props {
   batchId: string;
@@ -88,6 +89,12 @@ export function PdfFileRow({
   const taxes = amount ? taxesText(amount.ipi, amount.st) : null;
   const paymentTerms = filePaymentTerms(file, override);
   const termsHint = paymentTermsHint(paymentTerms);
+  const termNames = useFactoryTermNames(factoryId);
+  const termOptions = (
+    paymentTerms && !termNames.includes(paymentTerms)
+      ? [paymentTerms, ...termNames]
+      : termNames
+  ).map(toOption);
   // O CNPJ digitado na prévia pode ou não estar na carteira: não se afirma nada.
   const outsideBase = !file.clientId && Boolean(document) && !needsClient;
   const [deleting, setDeleting] = useState(false);
@@ -322,14 +329,21 @@ export function PdfFileRow({
                 disabled={disabled}
                 onChange={(val) => onOverride({ sellerId: pickedId(val) })}
               />
-              <Input.Text
+              <Input.Select
                 label="Condição de pagamento"
-                placeholder="Ex.: 30/60/90 ou à vista"
-                value={override?.paymentTerms ?? header?.paymentTerms ?? ""}
+                placeholder="Escolha ou digite, ex.: 30/60/90"
+                variant="single"
+                options={termOptions}
+                value={paymentTerms ? toOption(paymentTerms) : null}
                 disabled={disabled}
                 hint={termsHint.error ? undefined : termsHint.message}
                 error={termsHint.error ? termsHint.message : undefined}
-                onChange={(e) => onOverride({ paymentTerms: e.target.value })}
+                // Prazo que a fábrica não tem: entra como digitado, e a
+                // importação o cadastra nela (o hint já avisa).
+                onCreateOption={() => undefined}
+                onChange={(val) =>
+                  onOverride({ paymentTerms: pickedId(val) ?? "" })
+                }
               />
               <Grid.Item span={{ tablet: needsDate ? 1 : 2, desktop: 1 }}>
                 <Input.Select
@@ -388,3 +402,5 @@ function taxesText(ipi: number, st: number): string | null {
   ].filter(Boolean);
   return parts.length ? parts.join(" + ") : null;
 }
+
+const toOption = (name: string) => ({ value: name, label: name });

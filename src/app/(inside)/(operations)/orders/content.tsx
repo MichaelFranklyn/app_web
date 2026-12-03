@@ -130,6 +130,17 @@ export default function OrdersContent({
     filterFields,
   };
 
+  // Remover pelo "⋯": a linha some na hora; confirmado, KPIs e contagens das
+  // abas refazem a busca (o pedido saiu dos totais).
+  const removal = {
+    onRemoveOptimistic: optimistic.removeOptimistic,
+    onCommit: () => {
+      optimistic.commit();
+      handleChanged();
+    },
+    onRollback: optimistic.rollback,
+  };
+
   // Falha na busca não pode sair como "Nenhum pedido encontrado": a lista vazia
   // é uma afirmação sobre a empresa, e o EmptyState a faria sem ter o dado.
   const failed = tableData.error && optimistic.items.length === 0;
@@ -183,7 +194,11 @@ export default function OrdersContent({
           {failed ? (
             retry
           ) : (
-            <OrdersTable {...listProps} title="Lista de pedidos" />
+            <OrdersTable
+              {...listProps}
+              removal={removal}
+              title="Lista de pedidos"
+            />
           )}
         </Tabs.Content>
 
@@ -198,6 +213,7 @@ export default function OrdersContent({
           ) : (
             <OrdersTable
               {...listProps}
+              removal={removal}
               title="Pedidos esperando faturamento"
               emptyTitle="Nenhum pedido esperando faturamento"
               emptyDescription="Todo pedido confirmado já foi faturado. Os que ainda não foram aparecem aqui."

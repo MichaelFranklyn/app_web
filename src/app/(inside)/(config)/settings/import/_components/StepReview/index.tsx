@@ -9,7 +9,7 @@ import { Title } from "@/components/Title";
 import { factoryName } from "@/utils/company";
 import { formatMoney } from "@/utils/format/masks";
 import { plural } from "@/utils/format/plural";
-import { CheckCircle2, PackagePlus, UserCheck } from "lucide-react";
+import { CheckCircle2, UserCheck } from "lucide-react";
 
 import { HistoryResult, RowProblem } from "../../interface";
 import { missingProductsAmount } from "../../utils";
@@ -25,8 +25,6 @@ interface Props {
   total?: number;
   /** Como apontar a origem de um problema: "Linha 12", "pedido.pdf, item 3". */
   describeRow?: (row: number) => string;
-  /** Refaz a conferência cadastrando os produtos fora do catálogo. */
-  onIncludeMissingProducts?: () => void;
   /** Refaz a conferência liberando a fábrica aos vendedores que não a atendem. */
   onIncludeSellerAccess?: () => void;
 }
@@ -41,7 +39,6 @@ export function StepReview({
   step = 4,
   total = 4,
   describeRow = lineLabel,
-  onIncludeMissingProducts,
   onIncludeSellerAccess,
 }: Props) {
   if (running && progress) {
@@ -79,7 +76,7 @@ export function StepReview({
         title={done ? "Histórico importado" : "Confira antes de importar"}
       >
         {done
-          ? "Os pedidos entraram no status em que estavam. Os faturados e entregues ganharam só as parcelas que ainda vão vencer, com a comissão delas. O estoque estimado e a rotina desses clientes já foram recalculados."
+          ? "Os pedidos entraram no status em que estavam. Os faturados e entregues ganharam as parcelas do prazo, com a comissão delas — as já vencidas ficam em aberto até a baixa. O estoque estimado e a rotina desses clientes já foram recalculados."
           : "Nada foi gravado ainda. Veja o que vai entrar e o que fica de fora; se estiver certo, clique em Importar."}
       </Stepper.Intro>
       {done && (
@@ -115,7 +112,7 @@ export function StepReview({
             <Card.Kpi.Value>{result.itemsImported}</Card.Kpi.Value>
           </Card.Kpi>
           <Card.Kpi>
-            <Card.Kpi.Label>Parcelas a vencer</Card.Kpi.Label>
+            <Card.Kpi.Label>Parcelas lançadas</Card.Kpi.Label>
             <Card.Kpi.Value>{result.installmentsCreated}</Card.Kpi.Value>
           </Card.Kpi>
           <Card.Kpi>
@@ -153,7 +150,7 @@ export function StepReview({
       </div>
       <ReviewList
         title={`${plural(result.missingClients.length, "cliente", "clientes")} fora da carteira`}
-        hint='Os pedidos destes clientes ficam de fora. Volte e ligue "Criar os clientes que faltam", ou importe os clientes em Clientes → Importar e importe de novo: o que já entrou não duplica.'
+        hint="Os pedidos destes clientes ficam de fora: não deu para cadastrá-los pelo CNPJ. Confira o CNPJ, ou importe os clientes em Clientes → Importar e importe de novo: o que já entrou não duplica."
         items={result.missingClients.map(
           (c) => `${c.document} · ${plural(c.rows, "item", "itens")}`
         )}
@@ -162,31 +159,14 @@ export function StepReview({
         title={`${plural(result.missingProducts.length, "produto", "produtos")} fora do catálogo`}
         hint={
           lostAmount > 0
-            ? `Estes itens ficam de fora e os pedidos somam ${formatMoney(lostAmount)} a menos do que na planilha (o resto do pedido entra). Cadastre-os aqui: entram com o nome e o código da planilha e a marca "Precisa de atenção", e a tabela da fábrica completa depois.`
-            : 'Estes itens ficam de fora (o resto do pedido entra). Cadastre-os aqui: entram com o nome e o código da planilha e a marca "Precisa de atenção", e a tabela da fábrica completa depois.'
+            ? `Estes itens ficam de fora e os pedidos somam ${formatMoney(lostAmount)} a menos do que na planilha (o resto do pedido entra).`
+            : "Estes itens ficam de fora (o resto do pedido entra)."
         }
         items={result.missingProducts.map((p) => {
           const label = `${[p.code, p.name].filter(Boolean).join(" — ")} (${factoryName(p.factory)})`;
           const amount = Number(p.amount);
           return `${label} · ${plural(p.rows, "item", "itens")}${amount > 0 ? ` · ${formatMoney(amount)}` : ""}`;
         })}
-        action={
-          !done &&
-          onIncludeMissingProducts && (
-            <Button.Root
-              type="button"
-              appearance="solid"
-              color="amber"
-              size="sm"
-              onClick={onIncludeMissingProducts}
-            >
-              <Button.Icon icon={PackagePlus} />
-              <Button.Title>
-                {`Cadastrar ${result.missingProducts.length === 1 ? "este produto" : `estes ${result.missingProducts.length} produtos`} e incluir`}
-              </Button.Title>
-            </Button.Root>
-          )
-        }
       />
       <ReviewList
         title={`${plural(accesses.length, "vendedor", "vendedores")} sem a fábrica liberada`}

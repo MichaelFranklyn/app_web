@@ -9,7 +9,7 @@ import { useCallback, useMemo } from "react";
 
 import { formatPercent } from "../../utils";
 import { ReportFilters, ReportKpi } from "../interface";
-import { useLocalReportPage } from "../useLocalReportPage";
+import { useLocalPage } from "@/hooks/useLocalPage";
 import { safeRate } from "../utils";
 import { WALLET_STATUS_REPORT_QUERY } from "./gql";
 import { WalletReportResponse, WalletRow } from "./interface";
@@ -69,8 +69,10 @@ export const useWalletReport = (filters: ReportFilters) => {
   const filterFields = useWalletFilters(report.rows);
   const rows = table.displayedData;
 
-  const { currentPage, setCurrentPage, totalPages, pageRows } =
-    useLocalReportPage(rows, WALLET_PER_PAGE);
+  const { currentPage, setCurrentPage, totalPages, pageRows } = useLocalPage(
+    rows,
+    WALLET_PER_PAGE
+  );
 
   const kpis: ReportKpi[] = useMemo(() => {
     const needAttention = report.atRiskClients + report.inactiveClients;

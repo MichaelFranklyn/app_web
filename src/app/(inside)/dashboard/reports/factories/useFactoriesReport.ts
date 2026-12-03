@@ -9,7 +9,7 @@ import { useCallback, useMemo } from "react";
 
 import { formatPercent } from "../../utils";
 import { ReportFilters, ReportKpi } from "../interface";
-import { useLocalReportPage } from "../useLocalReportPage";
+import { useLocalPage } from "@/hooks/useLocalPage";
 import { safeRate } from "../utils";
 import { FACTORY_ORDERS_REPORT_QUERY } from "./gql";
 import { FactoryOrdersResponse, FactoryOrdersRow } from "./interface";
@@ -63,8 +63,10 @@ export const useFactoriesReport = (filters: ReportFilters) => {
   const filterFields = useFactoriesFilters(allRows);
   const rows = table.displayedData;
 
-  const { currentPage, setCurrentPage, totalPages, pageRows } =
-    useLocalReportPage(rows, FACTORIES_PER_PAGE);
+  const { currentPage, setCurrentPage, totalPages, pageRows } = useLocalPage(
+    rows,
+    FACTORIES_PER_PAGE
+  );
 
   // Os cartões e o gráfico falam do PERÍODO INTEIRO, não do recorte à vista:
   // filtrar por uma fábrica muda a tabela, e o topo tem de continuar dizendo de

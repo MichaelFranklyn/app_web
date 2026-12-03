@@ -134,7 +134,7 @@ export interface HistoryResult {
   productsCreated: number;
   /** Fábricas liberadas a vendedores que ainda não as atendiam. */
   sellerAccessesGranted: number;
-  /** Parcelas a vencer criadas nos faturados e entregues. */
+  /** Parcelas criadas nos faturados e entregues (as vencidas, em aberto). */
   installmentsCreated: number;
   issues: RowProblem[];
   missingProducts: {

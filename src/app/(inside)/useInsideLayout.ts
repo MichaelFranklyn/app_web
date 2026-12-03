@@ -5,6 +5,7 @@ import { usePlan } from "@/services/plan";
 import { isOwnerRole } from "@/utils/auth/roles";
 import { setCookie } from "@/utils/cookies/clientCookie";
 import { getTodayIso } from "@/utils/format/date";
+import { rememberListUrl } from "@/utils/listReturnUrl";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ROLE_LABEL, SIDEBAR_COLLAPSED_COOKIE, visibleNav } from "./navConfig";
@@ -78,6 +79,15 @@ export function useInsideLayout({
   useEffect(() => {
     setDrawerOpen(false);
   }, [pathname]);
+
+  // Memoriza o recorte (filtros, página, ordenação) de cada tela, para o link
+  // de volta do breadcrumb reabrir a lista como ela estava. Aqui na casca, e
+  // não em cada hook de tabela: são vários os que escrevem na URL, e todos
+  // passam pelo `useSearchParams`.
+  const query = searchParams.toString();
+  useEffect(() => {
+    rememberListUrl(pathname, query);
+  }, [pathname, query]);
 
   // Cada item tem o seu `access`, que espelha o guard da rota: o vendedor não
   // vê "Configurações" (as telas da área se recortam no menu interno dela). As rotas seguem protegidas server-side — aqui é só a UI do menu.

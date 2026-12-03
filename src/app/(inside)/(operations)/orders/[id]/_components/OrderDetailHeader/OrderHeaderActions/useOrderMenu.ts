@@ -13,6 +13,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useIsPhone } from "@/hooks/useIsPhone";
 import { useUserData } from "@/hooks/useUserData";
 import { useOrderExport } from "../useOrderExport";
@@ -30,6 +31,9 @@ export type MenuModal =
   | "reopen"
   | "delete";
 
+/** Parâmetro que a lista de pedidos usa para abrir o detalhe já em edição. */
+export const EDIT_PARAM = "edit";
+
 const when = (condition: boolean, option: MoreOption): MoreOption[] =>
   condition ? [option] : [];
 
@@ -43,7 +47,14 @@ const when = (condition: boolean, option: MoreOption): MoreOption[] =>
  * próximo passo + "Mais ações" (crítica de /orders, 23/11/2026).
  */
 export function useOrderMenu(order: OrderDetail) {
-  const [menuModal, setMenuModal] = useState<MenuModal | null>(null);
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  // "Editar pedido" no "⋯" da lista chega aqui como `?edit=1`: o modal completo
+  // precisa do detalhe (prazos da fábrica, arquivo, frete), que a lista não tem.
+  const [menuModal, setMenuModal] = useState<MenuModal | null>(() =>
+    searchParams.get(EDIT_PARAM) === "1" ? "edit" : null
+  );
   const { userData } = useUserData();
   const isPhone = useIsPhone();
   const exports = useOrderExport(order);
@@ -137,10 +148,19 @@ export function useOrderMenu(order: OrderDetail) {
 
   const modalProps = (key: MenuModal) => ({
     open: menuModal === key,
-    onOpenChange: (isOpen: boolean) => setMenuModal(isOpen ? key : null),
+    onOpenChange: (isOpen: boolean) => {
+      setMenuModal(isOpen ? key : null);
+      // Fechou a edição pedida pela lista: tira o `?edit=1`, senão recarregar
+      // a página abriria o modal de novo.
+      if (!isOpen && key === "edit" && searchParams.has(EDIT_PARAM)) {
+        router.replace(pathname, { scroll: false });
+      }
+    },
   });
 
   return {
+    /** A edição foi pedida de fora (lista): o modal abre controlado. */
+    isEditing: menuModal === "edit",
     menu,
     hasMenu: menu.some((group) => group.options.length > 0),
     isPhone,

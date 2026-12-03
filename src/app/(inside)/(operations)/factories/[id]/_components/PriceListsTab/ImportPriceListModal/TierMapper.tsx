@@ -10,6 +10,7 @@ import { SelectOption } from "@/components/Input";
 import { ColumnSample } from "@/components/Import";
 import { Title } from "@/components/Title";
 
+import { tierConflicts } from "./build";
 import { ImportMode, TierColumn } from "./interface";
 import { findStaleListColumns } from "./wizardGuess";
 
@@ -40,6 +41,10 @@ export function TierMapper({ headers, tiers, onChange, rows, mode }: Props) {
   const staleByIndex = new Map(
     findStaleListColumns(headers).map((stale) => [stale.index, stale])
   );
+
+  // Nível repetido: mesmo nome (o segundo apagaria o primeiro) ou mesma coluna
+  // (dois níveis com o mesmo preço). Bloqueia salvar/importar; aqui, aponta.
+  const { duplicateNames, duplicateColumns } = tierConflicts(tiers);
 
   const update = (id: string, patch: Partial<TierColumn>) =>
     onChange(tiers.map((t) => (t.id === id ? { ...t, ...patch } : t)));
@@ -103,9 +108,17 @@ export function TierMapper({ headers, tiers, onChange, rows, mode }: Props) {
                 onChange={(val: SelectOption | SelectOption[] | null) => {
                   const opt = Array.isArray(val) ? val[0] : val;
                   const columnIndex = opt ? Number(opt.value) : null;
-                  // Sugere o nome do nível a partir do cabeçalho, se ainda vazio.
+                  // O nome acompanha a coluna enquanto for a sugestão (vazio ou
+                  // igual ao cabeçalho da coluna anterior); nome digitado fica.
+                  const previousHeader =
+                    tier.columnIndex !== null
+                      ? (headers[tier.columnIndex] ?? "")
+                      : "";
+                  const isSuggestion =
+                    tier.tierName.trim() === "" ||
+                    tier.tierName.trim() === previousHeader.trim();
                   const suggested =
-                    !tier.tierName && columnIndex !== null
+                    isSuggestion && columnIndex !== null
                       ? (headers[columnIndex] ?? "")
                       : tier.tierName;
                   update(tier.id, { columnIndex, tierName: suggested });
@@ -136,6 +149,17 @@ export function TierMapper({ headers, tiers, onChange, rows, mode }: Props) {
                   : undefined
               }
             />
+            {duplicateColumns.has(tier.id) && (
+              <Title variant="caption" color="orange">
+                ⚠ Esta coluna já está em outro nível — cada coluna vale para um
+                nível só.
+              </Title>
+            )}
+            {duplicateNames.has(tier.id) && (
+              <Title variant="caption" color="orange">
+                ⚠ Já existe outro nível com este nome — renomeie um deles.
+              </Title>
+            )}
             {stale && (
               <Title variant="caption" color="orange">
                 ⚠ Esta parece ser a LISTA {stale.listNumber} (anterior). A mais

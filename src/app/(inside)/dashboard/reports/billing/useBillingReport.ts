@@ -9,7 +9,7 @@ import { useCallback, useMemo } from "react";
 
 import { formatPercent } from "../../utils";
 import { ReportFilters, ReportKpi } from "../interface";
-import { useLocalReportPage } from "../useLocalReportPage";
+import { useLocalPage } from "@/hooks/useLocalPage";
 import { BILLING_REPORT_QUERY } from "./gql";
 import { BillingReportResponse, BillingRow } from "./interface";
 import { BILLING_FILTER_FIELDS, useBillingFilters } from "./useBillingFilters";
@@ -36,7 +36,7 @@ const EMPTY_REPORT = {
  *
  * O relatório chega inteiro do backend, então filtro, ordenação e paginação são
  * locais — os três moram na URL, para o link levar ao mesmo papel (ver
- * `useLocalReportPage`). É a lista JÁ filtrada e ordenada que vai para o
+ * `useLocalPage`). É a lista JÁ filtrada e ordenada que vai para o
  * XLSX/PDF.
  *
  * Os KPIs vêm do fechamento do SERVIDOR, não da soma das linhas à vista: o
@@ -68,8 +68,10 @@ export const useBillingReport = (filters: ReportFilters) => {
   const filterFields = useBillingFilters(report.rows);
   const rows = table.displayedData;
 
-  const { currentPage, setCurrentPage, totalPages, pageRows } =
-    useLocalReportPage(rows, BILLING_PER_PAGE);
+  const { currentPage, setCurrentPage, totalPages, pageRows } = useLocalPage(
+    rows,
+    BILLING_PER_PAGE
+  );
 
   const kpis: ReportKpi[] = useMemo(() => {
     const total = Number(report.totalAmount || 0);

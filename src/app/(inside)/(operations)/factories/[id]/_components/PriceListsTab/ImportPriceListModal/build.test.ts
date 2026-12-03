@@ -8,6 +8,8 @@ import {
   canImport,
   canSaveTemplate,
   hasConfiguredTaxes,
+  OFF_LAYOUT_REASON,
+  tierConflicts,
 } from "./build";
 
 // Colunas da "planilha" de teste (índices usados no mapeamento abaixo):
@@ -207,6 +209,24 @@ describe("buildImportInput — linhas ignoradas e múltiplo assumido", () => {
   });
 });
 
+describe("buildImportInput — seção com outro cabeçalho", () => {
+  it("não importa as linhas da outra seção e as lista com o motivo", () => {
+    const special = [...fullRow];
+    special[3] = "0,90";
+    const built = buildImportInput(
+      makeArgs({
+        data: { headers: [], rows: [fullRow], offLayoutRows: [special] },
+      })
+    );
+    expect(built.input.rows).toHaveLength(1);
+    expect(built.input.rows[0].prices[0].unitPrice).toBe(10.5);
+    expect(built.skippedRows).toBe(1);
+    expect(built.skipped).toEqual([
+      { sku: "SKU-1", name: "Torneira", reason: OFF_LAYOUT_REASON },
+    ]);
+  });
+});
+
 describe("buildImportInput — impostos (taxes)", () => {
   it("colunas de imposto aditivo viram taxes RATE por linha", () => {
     const { input } = buildImportInput(
@@ -291,6 +311,33 @@ describe("canSaveTemplate / canImport / hasConfiguredTaxes", () => {
     expect(
       canSaveTemplate(makeArgs({ mapping: { ...MAPPING, unitPerPack: NONE } }))
     ).toBe(false);
+  });
+
+  it("nível repetido (nome ou coluna) bloqueia salvar e importar", () => {
+    const sameName = [
+      { id: "a", columnIndex: 3, tierName: "Gold CIF" },
+      { id: "b", columnIndex: 4, tierName: " gold cif " },
+      { id: "c", columnIndex: 5, tierName: "Silver" },
+    ];
+    expect(tierConflicts(sameName).duplicateNames).toEqual(new Set(["a", "b"]));
+    expect(canSaveTemplate(makeArgs({ tierColumns: sameName }))).toBe(false);
+    expect(canImport(makeArgs({ tierColumns: sameName }))).toBe(false);
+
+    const sameColumn = [
+      { id: "a", columnIndex: 3, tierName: "Varejo" },
+      { id: "b", columnIndex: 3, tierName: "Atacado" },
+    ];
+    expect(tierConflicts(sameColumn).duplicateColumns).toEqual(
+      new Set(["a", "b"])
+    );
+    expect(canSaveTemplate(makeArgs({ tierColumns: sameColumn }))).toBe(false);
+
+    // Linha incompleta (sem coluna) não conta como repetida.
+    const draft = [
+      ...TIERS,
+      { id: "x", columnIndex: null, tierName: "Varejo" },
+    ];
+    expect(canSaveTemplate(makeArgs({ tierColumns: draft }))).toBe(true);
   });
 
   it("canImport soma nome e vigência ao canSaveTemplate", () => {

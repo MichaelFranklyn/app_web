@@ -151,11 +151,11 @@ export function StepDetails({
             <Alert.Description>
               {plural(
                 skippedRows,
-                "linha da planilha será ignorada por não ter",
-                "linhas da planilha serão ignoradas por não terem"
+                "linha da planilha será ignorada:",
+                "linhas da planilha serão ignoradas:"
               )}{" "}
-              código ou descrição (títulos, totais e observações no meio dos
-              dados).{" "}
+              sem código ou descrição (títulos, totais e observações no meio dos
+              dados) ou numa seção da planilha com outras colunas.{" "}
               {pluralWord(importableRows, "Será importada", "Serão importadas")}{" "}
               {plural(importableRows, "linha", "linhas")}.
             </Alert.Description>

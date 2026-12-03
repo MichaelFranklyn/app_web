@@ -188,7 +188,7 @@ export const HISTORY_FIELDS: HistoryField[] = [
     key: "paymentTerms",
     label: "Condição de pagamento",
     required: false,
-    help: 'O prazo do pedido, como "30/60/90". Dele saem as parcelas que ainda vão vencer; sem esta coluna, vale o prazo cadastrado na fábrica.',
+    help: 'O prazo do pedido, como "30/60/90". Dele saem as parcelas do pedido, inclusive as já vencidas, que ficam em aberto; sem esta coluna, vale o prazo cadastrado na fábrica.',
     guesses: [
       "condicao de pagamento",
       "condicao pagamento",

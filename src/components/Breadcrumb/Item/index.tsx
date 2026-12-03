@@ -1,6 +1,9 @@
+"use client";
+
 import { cn } from "@/lib/utils";
+import { recallListUrl } from "@/utils/listReturnUrl";
 import Link from "next/link";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { breadcrumbItemStyles } from "./style";
 
 interface BreadcrumbItemProps extends React.HTMLAttributes<HTMLElement> {
@@ -24,9 +27,22 @@ export const BreadcrumbItem = React.forwardRef<
       ? children
       : undefined;
 
+  // O link de volta para uma lista reabre o último recorte dela nesta aba
+  // (filtros, página) — ver `listReturnUrl`. Depois de montar: o servidor não
+  // enxerga o `sessionStorage`, e o primeiro render tem de bater com o dele.
+  const [targetHref, setTargetHref] = useState(href);
+  useEffect(() => {
+    setTargetHref(href ? recallListUrl(href) : href);
+  }, [href]);
+
   if (href && !active) {
     return (
-      <Link href={href} className={combinedClasses} title={title} {...props}>
+      <Link
+        href={targetHref ?? href}
+        className={combinedClasses}
+        title={title}
+        {...props}
+      >
         {children}
       </Link>
     );

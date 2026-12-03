@@ -60,6 +60,30 @@ export const hasConfiguredTaxes = (
 ): boolean =>
   validTaxesOf(args.taxColumns).length > 0 || isStMvaComplete(args.stMva);
 
+/**
+ * Níveis em conflito: duas linhas com o mesmo nome (o backend fica só com a
+ * última e o outro nível some) ou a mesma coluna em dois níveis (os dois
+ * recebem o mesmo preço). Devolve os ids das linhas, para a tela apontar.
+ */
+export const tierConflicts = (tierColumns: TierColumn[]) => {
+  const dupIds = (key: (t: TierColumn) => string) => {
+    const seen = new Map<string, string[]>();
+    for (const t of validTiersOf(tierColumns)) {
+      seen.set(key(t), [...(seen.get(key(t)) ?? []), t.id]);
+    }
+    return new Set([...seen.values()].filter((ids) => ids.length > 1).flat());
+  };
+  return {
+    duplicateNames: dupIds((t) => t.tierName.trim().toLowerCase()),
+    duplicateColumns: dupIds((t) => String(t.columnIndex)),
+  };
+};
+
+const hasTierConflicts = (tierColumns: TierColumn[]): boolean => {
+  const { duplicateNames, duplicateColumns } = tierConflicts(tierColumns);
+  return duplicateNames.size > 0 || duplicateColumns.size > 0;
+};
+
 /** Pré-condições para habilitar a importação. */
 export const canImport = (args: BuildArgs): boolean =>
   (args.addToPriceListId
@@ -70,12 +94,14 @@ export const canImport = (args: BuildArgs): boolean =>
 /**
  * Pré-condições para salvar o modelo (mapeamento) da fábrica. NÃO exige
  * nome/vigência: esses são por importação e não entram no config do template.
- * Basta o mapeamento do produto completo e ao menos um nível de preço.
+ * Basta o mapeamento do produto completo e ao menos um nível de preço, sem
+ * nível repetido (nome ou coluna).
  */
 export const canSaveTemplate = (
   args: Pick<BuildArgs, "tierColumns" | "mapping">
 ): boolean =>
   validTiersOf(args.tierColumns).length > 0 &&
+  !hasTierConflicts(args.tierColumns) &&
   isMappingComplete(args.mapping, PRICE_REQUIRED_FIELDS);
 
 const buildRowTaxes = (
@@ -132,6 +158,9 @@ const hasIdentity = (row: ImportRowPayload): boolean =>
 // (ex.: calçados) não trazem múltiplo. Assume 1 e marca para revisão posterior.
 const hasValidPack = (row: ImportRowPayload): boolean =>
   Number.isFinite(row.unitPerPack) && row.unitPerPack > 0;
+
+export const OFF_LAYOUT_REASON =
+  "em outra seção da planilha, com colunas diferentes";
 
 export const buildImportInput = (args: BuildArgs) => {
   const { data, mapping, unitRecon, labelRecon, ipiChoice, ncmChoice } = args;
@@ -191,7 +220,16 @@ export const buildImportInput = (args: BuildArgs) => {
       sku: row.sku,
       name: row.name,
       reason: !row.sku ? "sem código" : "sem descrição",
-    }));
+    }))
+    // Seção com outro cabeçalho: lida com as colunas do principal, os preços
+    // cairiam nos níveis errados. Fica de fora, com o motivo.
+    .concat(
+      (data.offLayoutRows ?? []).map((cells) => ({
+        sku: valueForChoice(mapping.sku, cells).trim(),
+        name: valueForChoice(mapping.name, cells).trim(),
+        reason: OFF_LAYOUT_REASON,
+      }))
+    );
 
   return {
     input: {
@@ -208,7 +246,7 @@ export const buildImportInput = (args: BuildArgs) => {
       pricesPerUnit: args.pricesPerUnit,
       rows,
     },
-    /** Linhas da planilha que ficaram de fora (sem código ou sem descrição). */
+    /** Linhas da planilha que ficaram de fora (sem código/descrição ou de outra seção). */
     skippedRows: skipped.length,
     skipped,
     /** Produtos importados com múltiplo assumido = 1 (revisar depois). */

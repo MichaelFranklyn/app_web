@@ -27,8 +27,16 @@ interface Props {
  * celular.
  */
 export function OrderHeaderActions({ order, onRefetch }: Props) {
-  const { menu, hasMenu, isPhone, show, primary, isQuote, modalProps } =
-    useOrderMenu(order);
+  const {
+    menu,
+    hasMenu,
+    isPhone,
+    isEditing,
+    show,
+    primary,
+    isQuote,
+    modalProps,
+  } = useOrderMenu(order);
   const base = { order, onSuccess: onRefetch };
 
   return (
@@ -50,7 +58,9 @@ export function OrderHeaderActions({ order, onRefetch }: Props) {
           currentPaymentTermId={order.paymentTermId}
           paymentTerms={order.availablePaymentTerms}
           onSuccess={onRefetch}
-          {...(isPhone ? modalProps("edit") : {})}
+          // Controlado no celular (abre pelo menu) e enquanto a edição veio
+          // da lista; fechado, no desktop, volta a ter o próprio botão.
+          {...(isPhone || isEditing ? modalProps("edit") : {})}
         />
         <OrderExportMenu order={order} />
       </div>

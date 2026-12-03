@@ -76,7 +76,7 @@ function SummaryCardSkeleton() {
       <Card.Header>
         <Loading.Skeleton text="body-md" className="w-32" />
       </Card.Header>
-      <Card.Body padding="compact" columns="wide">
+      <Card.Body padding="compact">
         {SUMMARY_ROWS.map((width) => (
           <Card.Item key={width} variant="stat">
             <Loading.Skeleton text="body-sm" className={width} />
@@ -93,12 +93,12 @@ export function OrderDetailSkeleton() {
     <PageContent>
       <HeaderSkeleton />
 
-      {/* Mesma régua do `content.tsx`: abaixo do desktop-xl, resumo em cima. */}
-      <div className="desktop-xl:flex-row flex flex-col gap-20">
+      {/* Mesma régua do `content.tsx`: abaixo do desktop, resumo em cima. */}
+      <div className="desktop:flex-row flex flex-col gap-20">
         <div className="flex min-w-0 flex-1 flex-col gap-12">
           <ItemsTableSkeleton />
         </div>
-        <div className="desktop-xl:w-[320px] max-desktop-xl:order-first flex w-full shrink-0 flex-col gap-12">
+        <div className="desktop:w-[320px] max-desktop:order-first flex w-full shrink-0 flex-col gap-12">
           <SummaryCardSkeleton />
         </div>
       </div>
