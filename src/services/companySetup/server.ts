@@ -2,7 +2,7 @@ import { gqlFetch } from "@/services/graphql/gqlFetch";
 import { getServerCookie } from "@/utils/cookies/serverCookie";
 import { cache } from "react";
 
-import { COMPANY_SETUP_PENDING_QUERY, COMPANY_SETUP_STEPS_QUERY } from "./gql";
+import { COMPANY_SETUP_PENDING_QUERY } from "./gql";
 
 interface CompanySetupPendingQueryData {
   companySetupPending: boolean;
@@ -33,38 +33,3 @@ export const getCompanySetupPending = cache(async (): Promise<boolean> => {
     return false;
   }
 });
-
-export interface CompanySetupStepState {
-  key: string;
-  isDone: boolean;
-  isRequired: boolean;
-}
-
-interface CompanySetupStepsQueryData {
-  companySetupProgress: {
-    data: { steps: CompanySetupStepState[] } | null;
-  } | null;
-}
-
-/**
- * Os passos da configuração inicial, na ordem do backend — para a página de
- * um passo travado mandar de volta à lista quem entrou pelo endereço.
- *
- * Qualquer falha responde `null` e ninguém é redirecionado: a trava é guia,
- * não segurança (o backend valida cada importação por conta própria).
- */
-export const getCompanySetupSteps = cache(
-  async (): Promise<CompanySetupStepState[] | null> => {
-    try {
-      const token = await getServerCookie<string>("token");
-      if (!token) return null;
-      const response = await gqlFetch<CompanySetupStepsQueryData>(
-        { query: COMPANY_SETUP_STEPS_QUERY },
-        token
-      );
-      return response.data?.companySetupProgress?.data?.steps ?? null;
-    } catch {
-      return null;
-    }
-  }
-);

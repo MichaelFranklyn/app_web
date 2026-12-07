@@ -1,18 +1,14 @@
-import { getCompanySetupSteps } from "@/services/companySetup/server";
 import { requireAdminPage } from "@/utils/auth/roleGuard";
-import { redirect } from "next/navigation";
-
-import { blockingStep } from "../utils";
 
 /**
- * A trava das três telas dos PDFs (lista, lote novo e lote aberto): só admin, e
- * a mesma do histórico pela planilha, porque os PDFs viram os mesmos pedidos.
+ * A trava das três telas dos PDFs (lista, lote novo e lote aberto): só admin,
+ * como o histórico pela planilha, porque os PDFs viram os mesmos pedidos.
+ *
+ * Não espera a configuração inicial: uma fábrica sem prazo, vendedor ou tabela
+ * não segura o lote das outras. O backend resolve pedido a pedido (cadastra o
+ * prazo e o produto que faltam, libera a fábrica ao vendedor) e só recusa a
+ * fábrica que a empresa não representa.
  */
 export async function requirePdfImportPage() {
   await requireAdminPage("/profile");
-  const steps = await getCompanySetupSteps();
-  if (steps) {
-    const index = steps.findIndex((s) => s.key === "ORDER_HISTORY");
-    if (index >= 0 && blockingStep(steps, index)) redirect("/settings/import");
-  }
 }

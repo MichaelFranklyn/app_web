@@ -1,47 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { HistoryResult, HistoryRowInput, SetupStep } from "./interface";
-import {
-  blockingStep,
-  chunkByOrder,
-  mergeResults,
-  missingProductsAmount,
-} from "./utils";
-
-const steps = (done: Partial<Record<SetupStep["key"], boolean>>): SetupStep[] =>
-  (
-    [
-      ["SELLERS", true],
-      ["FACTORIES", true],
-      ["PRICE_LISTS", true],
-      ["CLIENTS", false],
-      ["ORDER_HISTORY", false],
-    ] as const
-  ).map(([key, isRequired]) => ({ key, isRequired, isDone: !!done[key] }));
-
-describe("blockingStep", () => {
-  it("o primeiro passo nunca trava", () => {
-    expect(blockingStep(steps({}), 0)).toBeNull();
-  });
-
-  it("trava no primeiro obrigatório anterior que falta", () => {
-    const list = steps({});
-    expect(blockingStep(list, 1)).toBe("SELLERS");
-    expect(blockingStep(list, 4)).toBe("SELLERS");
-    expect(blockingStep(steps({ SELLERS: true }), 3)).toBe("FACTORIES");
-  });
-
-  it("libera quando os obrigatórios anteriores estão feitos", () => {
-    const list = steps({ SELLERS: true, FACTORIES: true });
-    expect(blockingStep(list, 2)).toBeNull();
-    expect(blockingStep(list, 3)).toBe("PRICE_LISTS");
-  });
-
-  it("clientes (opcional) não trava o histórico", () => {
-    const list = steps({ SELLERS: true, FACTORIES: true, PRICE_LISTS: true });
-    expect(blockingStep(list, 4)).toBeNull();
-  });
-});
+import { HistoryResult, HistoryRowInput } from "./interface";
+import { chunkByOrder, mergeResults, missingProductsAmount } from "./utils";
 
 describe("chunkByOrder", () => {
   const row = (ref: string, n: number): HistoryRowInput => ({

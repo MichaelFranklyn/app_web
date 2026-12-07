@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, Check, Lock } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { ReactNode } from "react";
 
 import { Badge } from "@/components/Badges";
@@ -19,8 +19,6 @@ interface Props {
   summary: string;
   /** O próximo passo a fazer: o botão dele é o de destaque da tela. */
   isNext: boolean;
-  /** O passo anterior que falta concluir: enquanto houver, este fica travado. */
-  blockedBy: { number: number; title: string } | null;
   /** Ação extra ao lado do botão principal (ex.: importar planilha). */
   extraAction?: ReactNode;
   /** Detalhe abaixo do texto (ex.: a lista de fábricas). */
@@ -34,23 +32,7 @@ interface Props {
   collapsed?: boolean;
 }
 
-function StepStatusBadge({
-  step,
-  isBlocked,
-}: {
-  step: SetupStep;
-  isBlocked: boolean;
-}) {
-  if (isBlocked) {
-    return (
-      <Badge.Root color="neutral" appearance="tinted" size="sm">
-        <Badge.Icon>
-          <Lock />
-        </Badge.Icon>
-        <Badge.Text>Bloqueado</Badge.Text>
-      </Badge.Root>
-    );
-  }
+function StepStatusBadge({ step }: { step: SetupStep }) {
   // "Feito" discreto: só o texto verde com o check, sem fundo. Feito não pede
   // nada — a tarja cheia disputava o olho com o "Pendente", que pede
   // (crítica de configurações, 23/11/2026).
@@ -82,7 +64,6 @@ export function SetupStepCard({
   content,
   summary,
   isNext,
-  blockedBy,
   extraAction,
   children,
   collapsed = false,
@@ -98,7 +79,7 @@ export function SetupStepCard({
               <Title variant="eyebrow" color="muted">
                 Passo {number}
               </Title>
-              <StepStatusBadge step={step} isBlocked={false} />
+              <StepStatusBadge step={step} />
             </div>
             <Title variant="body" weight="semibold">
               {content.title}
@@ -140,43 +121,28 @@ export function SetupStepCard({
                 <Title variant="eyebrow" color="muted">
                   Passo {number}
                 </Title>
-                <StepStatusBadge step={step} isBlocked={!!blockedBy} />
+                <StepStatusBadge step={step} />
               </div>
               <Title variant="heading-sm">{content.title}</Title>
               <Title variant="body-sm" color="muted">
                 {content.description}
               </Title>
               <Title variant="body-sm" weight="semibold">
-                {blockedBy
-                  ? `Libera quando o passo ${blockedBy.number} (${blockedBy.title}) estiver feito.`
-                  : summary}
+                {summary}
               </Title>
             </div>
           </div>
           <div className="tablet:flex-col tablet:items-stretch flex shrink-0 flex-wrap gap-8">
             {extraAction}
-            {blockedBy ? (
-              // Link não tem "disabled": travado, vira botão desabilitado.
-              <Button.Root
-                appearance="outline"
-                color="neutral"
-                size="sm"
-                disabled
-              >
-                <Button.Title>{content.action}</Button.Title>
-                <Button.Icon icon={Lock} />
-              </Button.Root>
-            ) : (
-              <Button.Link
-                href={content.href}
-                appearance={isNext ? "solid" : "outline"}
-                color={isNext ? "amber" : "neutral"}
-                size="sm"
-              >
-                <Button.Title>{content.action}</Button.Title>
-                <Button.Icon icon={ArrowRight} />
-              </Button.Link>
-            )}
+            <Button.Link
+              href={content.href}
+              appearance={isNext ? "solid" : "outline"}
+              color={isNext ? "amber" : "neutral"}
+              size="sm"
+            >
+              <Button.Title>{content.action}</Button.Title>
+              <Button.Icon icon={ArrowRight} />
+            </Button.Link>
           </div>
         </div>
         {children}

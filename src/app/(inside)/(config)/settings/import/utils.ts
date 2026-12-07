@@ -9,7 +9,6 @@ import {
 import {
   CompanySetupProgress,
   SetupFactory,
-  SetupStep,
   SetupStepContent,
   SetupStepKey,
   HistoryOrderStatus,
@@ -68,19 +67,6 @@ export const SETUP_STEP_CONTENT: Record<SetupStepKey, SetupStepContent> = {
     action: "Importar histórico",
   },
 };
-
-/**
- * O passo obrigatório anterior que ainda falta — e que trava este. `null`
- * quando o passo está liberado.
- *
- * Só o obrigatório trava: clientes é opcional e não segura o histórico, que
- * pode criar o cliente que falta pelo CNPJ.
- */
-export const blockingStep = <K extends string = SetupStepKey>(
-  steps: (Omit<SetupStep, "key"> & { key: K })[],
-  index: number
-): K | null =>
-  steps.slice(0, index).find((s) => s.isRequired && !s.isDone)?.key ?? null;
 
 /** A linha de situação de cada passo, a partir das contagens do progresso. */
 export const stepSummary = (
