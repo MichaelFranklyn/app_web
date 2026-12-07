@@ -43,6 +43,8 @@ test("fábrica/preços: cria uma tabela de preço", async ({ page }) => {
     page,
     page.getByRole("button", { name: "Nova tabela" })
   );
+  // "Nova tabela" abre na escolha (importar / sem importação / copiar).
+  await dialog.getByRole("button", { name: "Criar sem importação" }).click();
   await dialog.locator('input[name="name"]').fill("Tabela 2026");
   await dialog
     .getByRole("textbox", { name: "Vigência início" })
