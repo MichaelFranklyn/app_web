@@ -21,9 +21,9 @@ const getUnits = (d: ProductUnitsData) => d.productUnits;
  * Filtram no BANCO (via `useTableData`), e não na página aberta: a lista é
  * paginada, então filtrar em memória esconderia produtos das páginas seguintes.
  *
- * Ficam de fora a busca por nome/código e "Precisa de atenção": os dois têm
- * controle próprio no cabeçalho, por serem os caminhos mais usados. Repeti-los
- * aqui daria dois lugares para mexer no mesmo filtro.
+ * Fica de fora só a busca por nome/código, que tem campo próprio no cabeçalho
+ * por ser o caminho mais usado. "Precisa de atenção" vem primeiro aqui: é o
+ * recorte que se usa para revisar o que uma importação deixou em dúvida.
  */
 export function useProductFilters(): FilterField[] {
   const { data: categoriesData, error: categoriesError } =
@@ -67,6 +67,13 @@ export function useProductFilters(): FilterField[] {
 
   return useMemo<FilterField[]>(
     () => [
+      {
+        type: "select",
+        key: "onlyAttention",
+        label: "Precisa de atenção",
+        placeholder: "Todos os produtos",
+        options: [{ value: "true", label: "Só os que precisam de atenção" }],
+      },
       {
         type: "select",
         key: "categoryId",

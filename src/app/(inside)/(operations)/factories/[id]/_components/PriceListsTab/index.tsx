@@ -15,9 +15,8 @@ import { formatDateDMY } from "@/utils/format/masks";
 import { ListChecks } from "lucide-react";
 import { useMemo } from "react";
 import { ActiveListsNotice } from "./ActiveListsNotice";
-import { AddPriceListModal } from "./AddPriceListModal";
 import { PriceListRowActions } from "./PriceListRowActions";
-import { PriceListsMoreMenu } from "./PriceListsMoreMenu";
+import { NewPriceListActions } from "./NewPriceListActions";
 import {
   FACTORY_PRICE_LISTS_QUERY,
   FactoryPriceListNode,
@@ -82,7 +81,12 @@ export function PriceListsTab({ companyFactoryId, factoryId }: Props) {
             />
           </Table.CardHead.Title>
           <Table.CardHead.Actions data-tour="prices-actions">
-            <PriceListsMoreMenu
+            <NewPriceListActions
+              addProps={{
+                companyFactoryId,
+                onAdded: () => refetch(),
+                onAddOptimistic: optimistic.addOptimistic,
+              }}
               importProps={{
                 companyFactoryId,
                 factoryId,
@@ -95,11 +99,6 @@ export function PriceListsTab({ companyFactoryId, factoryId }: Props) {
                 onAddOptimistic: optimistic.addOptimistic,
               }}
               canClone={priceLists.length >= 2}
-            />
-            <AddPriceListModal
-              companyFactoryId={companyFactoryId}
-              onAdded={() => refetch()}
-              onAddOptimistic={optimistic.addOptimistic}
             />
           </Table.CardHead.Actions>
         </Table.CardHead>

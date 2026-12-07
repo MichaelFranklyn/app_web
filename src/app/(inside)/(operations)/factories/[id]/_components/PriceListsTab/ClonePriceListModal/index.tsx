@@ -36,7 +36,7 @@ interface Props {
   companyFactoryId: string;
   onCloned: () => void;
   onAddOptimistic: (priceList: FactoryPriceListNode) => void;
-  /** Controlado pelo menu "Mais ações" da aba. */
+  /** Controlado por NewPriceListActions (cartão "Clonar" do "Nova tabela"). */
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }

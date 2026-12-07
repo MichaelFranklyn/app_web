@@ -16,8 +16,7 @@ import { Tooltip } from "@/components/Tooltip";
 import { useOptimisticList } from "@/hooks/useOptimisticList";
 import type { FieldConfig } from "@/hooks/useTableFilters";
 import { useTableData } from "@/hooks/useTableData";
-import { AlertCircle, Package } from "lucide-react";
-import { Button } from "@/components/Button";
+import { Package } from "lucide-react";
 import { plural } from "@/utils/format/plural";
 import { useMemo } from "react";
 import { AddProductModal } from "./AddProductModal";
@@ -139,51 +138,36 @@ export function ProductsTab({ companyFactoryId }: Props) {
             }
           />
         </Table.CardHead.Title>
-        <Table.CardHead.Actions>
-          <div className="flex items-center gap-8" data-tour="products-actions">
-            <InputSearch
-              size="sm"
-              containerClassName="w-72"
-              placeholder="Nome ou código"
-              value={search}
-              onChange={(e) => table.setFilter("search", e.target.value)}
-            />
-            <Filters
-              resultCount={table.totalItems}
-              resultLoading={table.loading}
-              fields={filterFields}
-              values={table.inputValues}
-              onChange={table.setFilters}
-              onTextChange={table.setFilter}
-              data-tour="products-filters"
-            />
-            <Button.Root
-              type="button"
-              data-tour="products-attention"
-              appearance={onlyAttention ? "solid" : "outline"}
-              color={onlyAttention ? "amber" : "neutral"}
-              size="sm"
-              onClick={() =>
-                table.setFilter(
-                  "onlyAttention",
-                  onlyAttention ? undefined : "true"
-                )
-              }
-              aria-pressed={onlyAttention}
-            >
-              <Button.Icon icon={AlertCircle} />
-              <Button.Title>Precisa de atenção</Button.Title>
-            </Button.Root>
-            <ProductsMoreMenu
-              companyFactoryId={companyFactoryId}
-              onChanged={onChanged}
-            />
-            <AddProductModal
-              companyFactoryId={companyFactoryId}
-              onChanged={onChanged}
-              onAddOptimistic={optimistic.addOptimistic}
-            />
-          </div>
+        {/* Uma linha só: busca, Novo produto, ⋯ Mais ações e, por último,
+            Filtros (onde mora o "Precisa de atenção"). Cada peça é filha
+            direta do Actions para ele medir e colapsar/empilhar peça a peça. */}
+        <Table.CardHead.Actions data-tour="products-actions">
+          <InputSearch
+            size="sm"
+            aria-label="Buscar produto"
+            placeholder="Nome ou código"
+            data-tour="products-search"
+            value={search}
+            onChange={(e) => table.setFilter("search", e.target.value)}
+          />
+          <AddProductModal
+            companyFactoryId={companyFactoryId}
+            onChanged={onChanged}
+            onAddOptimistic={optimistic.addOptimistic}
+          />
+          <ProductsMoreMenu
+            companyFactoryId={companyFactoryId}
+            onChanged={onChanged}
+          />
+          <Filters
+            resultCount={table.totalItems}
+            resultLoading={table.loading}
+            fields={filterFields}
+            values={table.inputValues}
+            onChange={table.setFilters}
+            onTextChange={table.setFilter}
+            data-tour="products-filters"
+          />
         </Table.CardHead.Actions>
       </Table.CardHead>
 
@@ -246,16 +230,16 @@ export function ProductsTab({ companyFactoryId }: Props) {
                     <Package />
                   </EmptyState.Icon>
                   <EmptyState.Title>
-                    {onlyAttention
+                    {onlyAttention && !isFiltered
                       ? "Nenhum produto precisa de atenção"
-                      : isFiltered
+                      : isFiltered || onlyAttention
                         ? "Nenhum produto encontrado"
                         : "Nenhum produto cadastrado"}
                   </EmptyState.Title>
                   <EmptyState.Description>
-                    {onlyAttention
+                    {onlyAttention && !isFiltered
                       ? "Todos os produtos desta fábrica estão revisados."
-                      : isFiltered
+                      : isFiltered || onlyAttention
                         ? "Ajuste a busca ou os filtros, ou cadastre um novo produto."
                         : 'Use "Novo produto" para começar o catálogo desta fábrica.'}
                   </EmptyState.Description>

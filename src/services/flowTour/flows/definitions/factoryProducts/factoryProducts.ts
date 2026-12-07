@@ -9,24 +9,32 @@ export const factoryProductsFlow: FlowDefinition = {
   description: "Como cadastrar, importar e revisar os produtos da fábrica.",
   group: "Catálogo e preços",
   route: FLOW_ROUTES.factoryProducts,
-  version: 1,
+  version: 3,
   autoStart: true,
   steps: [
     {
       element: '[data-tour="products-actions"]',
       title: "Adicionar e importar produtos",
       description:
-        "Cadastre um produto na mão ou importe vários de uma planilha. Use a busca para achar um produto pelo nome ou código.",
+        "Cadastre um produto na mão em Novo produto. Em Mais ações você importa vários de uma planilha ou envia as fotos.",
       side: "bottom",
       align: "end",
     },
     {
-      element: '[data-tour="products-attention"]',
+      element: '[data-tour="products-search"]',
+      title: "Achar um produto",
+      description:
+        "Busque pelo nome ou código. Ao lado, em Filtros, você recorta por categoria, unidade, situação e pelos produtos que precisam de atenção.",
+      side: "bottom",
+      align: "start",
+    },
+    {
+      element: '[data-tour="products-filters"]',
       title: "Produtos que precisam de atenção",
       description:
-        "Quando uma importação fica em dúvida (produto novo, sem preço ou com nível assumido), ele é marcado. Clique aqui para ver só esses e revisá-los.",
+        'Quando uma importação fica em dúvida (produto novo, sem preço ou com nível assumido), ele é marcado. Em Filtros, escolha "Precisa de atenção" para ver só esses e revisá-los.',
       side: "bottom",
-      align: "center",
+      align: "end",
     },
     {
       element: '[data-tour="products-table"]',
