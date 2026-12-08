@@ -55,7 +55,7 @@ export function PdfBatchesCard() {
             <Table.Head>Situação</Table.Head>
             <Table.Head>Aberto em</Table.Head>
             <Table.Head>PDFs</Table.Head>
-            <Table.Head className="text-right">Ações</Table.Head>
+            <Table.Head align="right">Ações</Table.Head>
           </Table.Row>
         </Table.Header>
         <Table.Body>

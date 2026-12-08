@@ -10,8 +10,12 @@ import {
   fileAmounts,
   fileBadge,
   fileItemsTotal,
+  fileReadingSigns,
+  filePriceTaxesNote,
   hashFile,
   fileBlocker,
+  firstPdfToCheck,
+  pdfStepBlocker,
   fileStatus,
   freePdfSlots,
   importedFileIds,
@@ -590,6 +594,13 @@ describe("fileAmounts", () => {
     });
   });
 
+  it("alíquota 0 nos itens é IPI zero, não a falta dele", () => {
+    const amounts = fileAmounts(
+      withTotals({ ipi: "51.28" }, [item("10", "2.86", "0")])
+    );
+    expect(amounts?.ipi).toBe(0);
+  });
+
   it("a alíquota por item vale sobre o IPI do rodapé, e sem rodapé o total é a soma", () => {
     const amounts = fileAmounts(
       file({ items: [item("10", "157.80", "3.25")] })
@@ -619,6 +630,10 @@ describe("fileAmounts", () => {
     ).toBeNull();
   });
 
+  it("subtotal zerado é a coluna do lado, não o dos produtos", () => {
+    expect(fileAmounts(withTotals({ items: "0.00" }))?.printedItems).toBeNull();
+  });
+
   it("sem rodapé e sem alíquota, o total é só a soma dos itens", () => {
     expect(fileAmounts(file())).toMatchObject({
       ipi: 0,
@@ -642,6 +657,21 @@ describe("IPI no histórico", () => {
     expect(buildPdfRows(batch(), [file({ items })], {}).rows[0].ipiRate).toBe(
       "3.25"
     );
+  });
+  it("a ST do item vai na linha; sem ela, nula (vale a do cadastro)", () => {
+    const item = {
+      code: "A1",
+      name: "Pote",
+      quantity: "1",
+      unitPrice: "2",
+      ipiRate: null,
+    };
+    const rows = buildPdfRows(
+      batch(),
+      [file({ items: [{ ...item, stRate: "7.5" }, item] })],
+      {}
+    ).rows;
+    expect(rows.map((row) => row.stRate)).toEqual(["7.5", null]);
   });
 });
 
@@ -743,5 +773,137 @@ describe("o que a leitura aprendeu da fábrica", () => {
       { fileId: "b", field: "PAYMENT_TERMS", value: "30/60" },
       { fileId: "b", field: "CLIENT", value: CNPJ },
     ]);
+  });
+});
+
+describe("fileReadingSigns", () => {
+  const today = "2026-12-07";
+  const priced = (unitPrice: string | null) => ({
+    code: "A1",
+    name: "Pote",
+    quantity: "10",
+    unitPrice,
+    ipiRate: null,
+  });
+
+  it("leitura limpa não tem sinal", () => {
+    expect(fileReadingSigns(file(), today)).toEqual([]);
+  });
+
+  it("só PDF lido tem sinal: lendo, falho ou importado ainda não se confere", () => {
+    const blank = file({ header: { ...file().header!, orderNumber: null } });
+    for (const status of ["PENDING", "FAILED", "IMPORTED"] as const)
+      expect(fileReadingSigns({ ...blank, status }, today)).toEqual([]);
+  });
+
+  it("pedido sem número", () => {
+    const f = file({ header: { ...file().header!, orderNumber: null } });
+    expect(fileReadingSigns(f, today)).toEqual([
+      "não achamos o número do pedido",
+    ]);
+  });
+
+  it("data de hoje é suspeita: costuma ser a da impressão", () => {
+    const f = file({ header: { ...file().header!, orderDate: today } });
+    expect(fileReadingSigns(f, today)[0]).toMatch(/data de impressão/);
+  });
+
+  it("conta os itens sem preço, e diz quando nenhum veio", () => {
+    expect(
+      fileReadingSigns(file({ items: [priced("2.50"), priced(null)] }), today)
+    ).toEqual(["1 item veio sem preço"]);
+    expect(
+      fileReadingSigns(file({ items: [priced(null), priced(null)] }), today)
+    ).toEqual(["nenhum item veio com preço"]);
+  });
+
+  it("itens que não fecham com o subtotal do rodapé", () => {
+    const base = file();
+    const f = file({
+      header: {
+        ...base.header!,
+        totals: { items: "99.00", ipi: null, st: null, total: null },
+      },
+    });
+    const signs = fileReadingSigns(f, today);
+    expect(signs).toHaveLength(1);
+    expect(signs[0]).toMatch(/somam R\$\s30,00, mas o PDF diz R\$\s99,00/);
+  });
+});
+
+describe("preço com impostos somados", () => {
+  const today = "2026-12-07";
+  const item = (priceTaxes: "PDF" | "PRODUCT" | "UNKNOWN" | null) => ({
+    code: "A1",
+    name: "Pote",
+    quantity: "10",
+    unitPrice: "1.00",
+    ipiRate: null,
+    printedPrice: priceTaxes ? "1.10" : null,
+    priceTaxes,
+  });
+
+  it("sem item com impostos no preço, nada a dizer", () => {
+    const f = file({ items: [item(null)] });
+    expect(filePriceTaxesNote(f)).toBeNull();
+    expect(fileReadingSigns(f, today)).toEqual([]);
+  });
+
+  it("diz de onde tiramos os impostos", () => {
+    expect(filePriceTaxesNote(file({ items: [item("PDF")] }))).toMatch(
+      /impostos somados.*que o próprio PDF traz/
+    );
+    expect(filePriceTaxesNote(file({ items: [item("PRODUCT")] }))).toMatch(
+      /IPI do cadastro de cada produto/
+    );
+    expect(
+      filePriceTaxesNote(file({ items: [item("PDF"), item("PRODUCT")] }))
+    ).toMatch(/valores do PDF e, onde ele não dizia, pelo IPI do cadastro/);
+  });
+
+  it("o que não deu para tirar vira sinal de conferir, não aviso de feito", () => {
+    const f = file({ items: [item("UNKNOWN"), item("UNKNOWN")] });
+    expect(filePriceTaxesNote(f)).toBeNull();
+    const signs = fileReadingSigns(f, today);
+    expect(signs).toHaveLength(1);
+    expect(signs[0]).toMatch(/^2 itens têm o preço com impostos somados/);
+  });
+});
+
+describe("conferência PDF a PDF", () => {
+  const defaults = { sellerId: null, status: "DELIVERED" as const };
+  const ok = file({ id: "a" });
+  const noSeller = file({ id: "b", suggestedSellerId: null });
+
+  it("trava o próximo enquanto lê, quando não leu e quando falta acerto", () => {
+    expect(pdfStepBlocker(defaults, file({ status: "PENDING" }))).toMatch(
+      /Espere/
+    );
+    expect(pdfStepBlocker(defaults, file({ status: "FAILED" }))).toMatch(
+      /exclua/
+    );
+    expect(pdfStepBlocker(defaults, noSeller)).toMatch(/Acerte o aviso/);
+    expect(pdfStepBlocker(defaults, ok)).toBeNull();
+  });
+
+  it("o acerto feito no PDF destrava", () => {
+    expect(pdfStepBlocker(defaults, noSeller, { sellerId: "s1" })).toBeNull();
+  });
+
+  it("aponta o primeiro PDF ainda não visto ou travado (1 = o primeiro)", () => {
+    const open = [ok, noSeller, file({ id: "c" })];
+    expect(firstPdfToCheck(open, new Set(["a", "b", "c"]), defaults, {})).toBe(
+      2
+    );
+    expect(
+      firstPdfToCheck(open, new Set(["a", "b"]), defaults, {
+        b: { sellerId: "s1" },
+      })
+    ).toBe(3);
+    expect(
+      firstPdfToCheck(open, new Set(["a", "b", "c"]), defaults, {
+        b: { sellerId: "s1" },
+      })
+    ).toBeNull();
   });
 });

@@ -103,6 +103,8 @@ export interface HistoryRowInput {
   factoryClientCode?: string | null;
   /** IPI do item em % ("3.25"), como o PDF da fábrica traz. */
   ipiRate?: string | null;
+  /** ST do item em % ("7.5"), lida do PDF; no lugar da ST do cadastro. */
+  stRate?: string | null;
 }
 
 export interface RowProblem {

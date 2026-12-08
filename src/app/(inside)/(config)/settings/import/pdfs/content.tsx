@@ -27,11 +27,8 @@ export default function OrderPdfBatchesContent() {
                 Pedidos em PDF
               </PanelHeader.Heading>
               <PanelHeader.Description>
-                Envie os PDFs dos pedidos de uma fábrica: o sistema lê o
-                cliente, a data e os itens de cada um e grava os pedidos como
-                pedidos antigos, sem avisar ninguém, sem conferir valor mínimo e
-                sem fechar visita. Cada lote fica guardado; dá para voltar e
-                terminar depois.
+                Envie os PDFs de pedidos antigos de uma fábrica. O sistema lê e
+                grava cada pedido. Dá para parar e continuar depois.
               </PanelHeader.Description>
               <PanelHeader.Actions>
                 <Button.Link

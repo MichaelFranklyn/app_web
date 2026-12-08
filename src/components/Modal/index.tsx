@@ -99,6 +99,7 @@ const Footer = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
+    data-slot="modal-footer"
     className={cn(
       // Mobile/tablet: botões empilhados e full-width (alvos de toque grandes).
       // Desktop: volta para linha, alinhados à direita, no tamanho natural.
@@ -117,7 +118,7 @@ Footer.displayName = "Modal.Footer";
 interface ContentProps extends React.ComponentPropsWithoutRef<
   typeof Dialog.Content
 > {
-  size?: "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl";
+  size?: "sm" | "md" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl" | "7xl";
 }
 
 /** Painéis que um campo abre dentro do modal (lista do select, calendário). */
@@ -132,6 +133,13 @@ const sizeVariants: Record<NonNullable<ContentProps["size"]>, string> = {
   "3xl": "max-w-3xl",
   "4xl": "max-w-4xl",
   "5xl": "max-w-5xl",
+  // Para quem trabalha em cima de um documento (a página do PDF ao lado de uma
+  // lista): o min() mantém a folga de 16px de cada lado em telas menores — o
+  // max-w desta tabela substitui o de calc(100vw-32px) da base.
+  // No celular vira tela cheia: o documento precisa de cada pixel, e o modal
+  // flutuando com 16px de folga deixava o PDF num retângulo de cartão-postal.
+  "7xl":
+    "max-w-[min(80rem,calc(100vw-32px))] max-tablet:h-dvh max-tablet:max-h-dvh max-tablet:max-w-none max-tablet:rounded-none max-tablet:border-0 max-tablet:[&_[data-slot=modal-footer]]:rounded-none",
 };
 
 const Content = React.forwardRef<

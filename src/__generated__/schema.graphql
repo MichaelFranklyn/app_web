@@ -3696,6 +3696,11 @@ type OrderItemType {
   ipiRate: Decimal!
   """Valor do IPI do item (= subtotal × ipiRate/100)."""
   ipiAmount: Decimal!
+  """
+  ST do item lida no PDF do pedido (% sobre o subtotal). Quando existe, vale no
+  lugar da ST do cadastro do produto em `taxAmount`; null = usa o cadastro.
+  """
+  stRate: Decimal
   """Item vendido sob promoção relâmpago."""
   isPromo: Boolean!
   """
@@ -3982,8 +3987,123 @@ input AddOrderPdfImportFileInput {
   sha256: String!
 }
 
+"""Campo que a pessoa mostra na página do PDF, com um clique."""
+enum OrderPdfTeachField {
+  ORDER_NUMBER
+  ORDER_DATE
+  """O CNPJ/CPF do cliente."""
+  CLIENT_DOCUMENT
+  """O código do cliente na fábrica."""
+  CLIENT_CODE
+  PAYMENT_TERMS
+  INVOICE_NUMBER
+  """A quantidade do 1º item: ensina a coluna, que vale para todos os itens."""
+  ITEM_QUANTITY
+  """O preço do 1º item: ensina a coluna, que vale para todos os itens."""
+  ITEM_PRICE
+  """
+  O preço do 1º item com impostos (IPI + ST): ensina a coluna, de onde sai a
+  ST de cada item, gravada no pedido no lugar da ST do cadastro.
+  """
+  ITEM_GROSS_PRICE
+  """A soma dos itens, sem impostos."""
+  ITEMS_TOTAL
+  """
+  O IPI. Clicado na linha de um item, ensina a coluna do IPI de cada item;
+  clicado no rodapé, o total.
+  """
+  IPI_TOTAL
+  ORDER_TOTAL
+}
+
+"""Uma palavra com número da página: a área clicável, em pontos do PDF."""
+type OrderPdfPageWord {
+  text: String!
+  """Borda esquerda (x0 do PDF). Sem dígito no nome: o resolver padrão leria `x_0`."""
+  left: Float!
+  """Borda direita (x1 do PDF)."""
+  right: Float!
+  top: Float!
+  bottom: Float!
+}
+
+"""Uma página do PDF para a pessoa mostrar onde fica cada campo."""
+type OrderPdfImportFilePage {
+  """A partir de 0."""
+  page: Int!
+  pageCount: Int!
+  """Largura e altura da página, em pontos (as coordenadas das palavras)."""
+  width: Float!
+  height: Float!
+  """A imagem da página (data URL JPEG)."""
+  image: String!
+  words: [OrderPdfPageWord!]!
+}
+
+type OrderPdfImportFilePageDataResponse {
+  status: Boolean!
+  code: Int!
+  message: String!
+  data: OrderPdfImportFilePage
+}
+
+"""O clique num campo: a caixa da palavra clicada (o servidor reacha a palavra)."""
+input OrderPdfTeachMarkInput {
+  field: OrderPdfTeachField!
+  page: Int!
+  left: Float!
+  right: Float!
+  top: Float!
+  bottom: Float!
+}
+
+"""O preço clicado, antes de salvar: para a tela perguntar se ele tem impostos."""
+type OrderPdfPriceCheck {
+  """O valor clicado, como está no PDF."""
+  sample: String!
+  """O título da coluna, como está no PDF ("+IPI+ST"), se há."""
+  label: String
+  """O título diz que o preço tem impostos somados."""
+  labelHasTaxes: Boolean!
+  """A coluna sem imposto da mesma linha ("Vl Un."), se há, e o valor dela."""
+  netLabel: String
+  netValue: String
+}
+
+type OrderPdfPriceCheckDataResponse {
+  status: Boolean!
+  code: Int!
+  message: String!
+  data: OrderPdfPriceCheck
+}
+
+"""O que se aprendeu com os cliques."""
+type OrderPdfTeachResult {
+  """Campos cuja posição se aprendeu para os PDFs desta fábrica."""
+  learned: [OrderPdfTeachField!]!
+  """Campos clicados sem o que aprender (o valor não tem rótulo antes, ou o clique não caiu nele)."""
+  missed: [OrderPdfTeachField!]!
+  """Itens deste PDF que ganharam preço pela coluna ensinada."""
+  pricedItems: Int!
+  """Outros PDFs do lote que serão relidos com o que se aprendeu."""
+  rereadFiles: Int!
+  """O lote, com este PDF já relido."""
+  batch: OrderPdfImportBatchType!
+}
+
+type OrderPdfTeachResultDataResponse {
+  status: Boolean!
+  code: Int!
+  message: String!
+  data: OrderPdfTeachResult
+}
+
 extend type Query {
   orderPdfImportBatch(id: UUID!): OrderPdfImportBatchTypeDataResponse!
+  """Uma página do PDF (imagem + palavras com número), para mostrar onde fica cada campo."""
+  orderPdfImportFilePage(batchId: UUID!, fileId: UUID!, page: Int! = 0): OrderPdfImportFilePageDataResponse!
+  """O preço clicado (campo ITEM_PRICE): o título da coluna e a coluna sem imposto ao lado."""
+  orderPdfImportPriceCheck(batchId: UUID!, fileId: UUID!, mark: OrderPdfTeachMarkInput!): OrderPdfPriceCheckDataResponse!
   """Os lotes mais recentes da empresa."""
   orderPdfImportBatches: OrderPdfImportBatchListDataResponse!
 }
@@ -4011,6 +4131,22 @@ extend type Mutation {
   lidos voltam a PENDING e são relidos com o modelo da nova fábrica.
   """
   changeOrderPdfImportBatchFactory(id: UUID!, factoryId: UUID!): OrderPdfImportBatchTypeDataResponse!
+  """
+  A pessoa mostra, clicando na página do PDF, onde fica cada campo que a
+  leitura errou. Aprende-se para os PDFs da fábrica; este PDF é relido na hora
+  e os outros lidos do lote, em segundo plano.
+  """
+  teachOrderPdfImportFile(
+    batchId: UUID!
+    fileId: UUID!
+    marks: [OrderPdfTeachMarkInput!]!
+    """
+    A resposta da pessoa sobre o preço clicado: tem os impostos somados?
+    Sim usa a coluna sem imposto da linha (ou tira os impostos); não usa o
+    clicado como está. Nulo: vale o título da coluna.
+    """
+    priceHasTaxes: Boolean = null
+  ): OrderPdfTeachResultDataResponse!
   """Apaga o lote e os PDFs dele. Pedidos já importados continuam."""
   deleteOrderPdfImportBatch(id: UUID!): BaseResponse!
   """
@@ -4294,6 +4430,8 @@ input ConfirmOrderItemInput {
   discount: Decimal = 0
   """Alíquota de IPI do item (%); usada em fábricas com IPI no pedido."""
   ipiRate: Decimal = 0
+  """ST do item lida no PDF (% sobre o subtotal); null = usa a do cadastro do produto."""
+  stRate: Decimal = null
   sku: String = null
 }
 
@@ -5383,6 +5521,11 @@ input ImportOrderHistoryRowInput {
   produto que ainda não tem IPI; na fábrica com IPI no pedido, entra no item.
   """
   ipiRate: Decimal = null
+  """
+  ST do item (% sobre o subtotal), como veio no PDF da fábrica. Vale no lugar da
+  ST do cadastro do produto; null = usa o cadastro.
+  """
+  stRate: Decimal = null
 }
 
 input ImportOrderHistoryInput {

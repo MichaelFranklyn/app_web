@@ -30,5 +30,10 @@ export const alertRootStyles = {
     error:
       "bg-(--color-status-danger-bg) border-(--color-status-danger-bd) text-(--color-status-danger)",
     neutral: "bg-(--bg2) border-(--border) text-(--color-text)",
+    /**
+     * A vez é da pessoa: "clique no número do pedido na página". Âmbar porque
+     * o que se pede é um clique — é a cor do que se clica, não um alerta.
+     */
+    action: "bg-(--amber-bg) border-(--amber-bd) text-(--color-action-text)",
   },
 };

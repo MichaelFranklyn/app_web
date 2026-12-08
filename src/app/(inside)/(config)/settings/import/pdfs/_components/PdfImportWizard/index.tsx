@@ -5,6 +5,7 @@ import { Card } from "@/components/Card";
 import { ConfirmModal } from "@/components/ConfirmModal";
 import { PageContent } from "@/components/PageContent";
 import { PanelHeader } from "@/components/PanelHeader";
+import { Title } from "@/components/Title";
 import { Stepper } from "@/components/Stepper";
 import { PAGE_HEADING } from "@/utils/modules";
 import { plural } from "@/utils/format/plural";
@@ -38,8 +39,16 @@ export function PdfImportWizard({ initialBatchId }: Props) {
           ? "Trocar fábrica"
           : "Próximo"
       : step === PDF_STEPS.FILES
-        ? "Conferir"
+        ? wizard.files.isLast
+          ? "Revisar e importar"
+          : "Próximo PDF"
         : `Importar ${plural(run.preview?.ordersCreated ?? 0, "pedido", "pedidos")}`;
+  // O porquê do botão travado fica colado nele, não num aviso solto no meio
+  // da tela (design critique, 07/12/2026).
+  const blockedHint =
+    step === PDF_STEPS.FILES && !busy && !upload.sending
+      ? filesHint(wizard.files, pdf.reading, build.rows.length)
+      : null;
   const batchName = pdf.batch
     ? `Lote ${pdf.batch.factoryName}`
     : wizard.batchId
@@ -120,14 +129,10 @@ export function PdfImportWizard({ initialBatchId }: Props) {
                     onOverride={wizard.setOverride}
                     sellerOptions={options.sellerOptions}
                     defaults={wizard.defaults}
-                    onDefaults={wizard.setDefaults}
-                    rowsCount={build.rows.length}
+                    open={wizard.files.open}
+                    index={wizard.files.index}
+                    onIndex={wizard.files.goTo}
                     disabled={busy}
-                    onChangeFactory={
-                      form.factoryLocked
-                        ? undefined
-                        : () => wizard.setStep(PDF_STEPS.BATCH)
-                    }
                   />
                 </Stepper.Item>
                 <Stepper.Item label="Conferir">
@@ -164,7 +169,11 @@ export function PdfImportWizard({ initialBatchId }: Props) {
                     onClick={wizard.back}
                   >
                     <Button.Icon icon={ArrowLeft} />
-                    <Button.Title>Voltar</Button.Title>
+                    <Button.Title>
+                      {step === PDF_STEPS.FILES && wizard.files.index > 0
+                        ? "PDF anterior"
+                        : "Voltar"}
+                    </Button.Title>
                   </Button.Root>
                 ) : (
                   <span />
@@ -180,17 +189,27 @@ export function PdfImportWizard({ initialBatchId }: Props) {
                     <Button.Title>Ver pedidos</Button.Title>
                   </Button.Link>
                 ) : (
-                  <Button.Root
-                    appearance="solid"
-                    color="amber"
-                    size="md"
-                    disabled={!wizard.canAdvance || busy}
-                    loading={busy}
-                    onClick={wizard.next}
-                  >
-                    <Button.Title>{nextLabel}</Button.Title>
-                    <Button.Icon icon={ArrowRight} />
-                  </Button.Root>
+                  <div className="max-desktop:w-full flex flex-wrap items-center justify-end gap-8">
+                    {blockedHint && (
+                      <Title variant="body-sm" color="muted" id="pdf-next-hint">
+                        {blockedHint}
+                      </Title>
+                    )}
+                    <Button.Root
+                      appearance="solid"
+                      color="amber"
+                      size="md"
+                      disabled={!wizard.canAdvance || busy}
+                      loading={busy}
+                      aria-describedby={
+                        blockedHint ? "pdf-next-hint" : undefined
+                      }
+                      onClick={wizard.next}
+                    >
+                      <Button.Title>{nextLabel}</Button.Title>
+                      <Button.Icon icon={ArrowRight} />
+                    </Button.Root>
+                  </div>
                 )}
               </div>
             </>
@@ -210,4 +229,23 @@ export function PdfImportWizard({ initialBatchId }: Props) {
       />
     </PageContent>
   );
+}
+
+/**
+ * O porquê do botão travado no passo dos PDFs: o do PDF da tela primeiro; no
+ * último, o PDF que ainda falta ver ou acertar.
+ */
+function filesHint(
+  files: ReturnType<typeof usePdfImportWizard>["files"],
+  reading: boolean,
+  rowsCount: number
+): string | null {
+  if (files.open.length === 0) return "Envie um PDF para seguir.";
+  if (files.blocker) return files.blocker;
+  if (!files.isLast) return null;
+  if (files.pending !== null) {
+    return `Falta conferir o PDF ${files.pending}: use as setas acima.`;
+  }
+  if (reading) return "Espere a leitura dos PDFs.";
+  return rowsCount === 0 ? "Nenhum PDF tem itens para importar." : null;
 }

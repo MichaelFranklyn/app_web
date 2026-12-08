@@ -10,15 +10,41 @@ const SPACING = {
 interface RowListRootProps extends React.HTMLAttributes<HTMLUListElement> {
   /** Respiro entre as linhas (o mesmo em cima e embaixo do traço). */
   spacing?: keyof typeof SPACING;
+  /**
+   * Com moldura própria, para a lista solta (fora de card): borda e cantos
+   * arredondados, e o respiro fica com a linha de dentro (ex.: `SelectableRow`,
+   * que pinta o fundo de ponta a ponta).
+   */
+  framed?: boolean;
+  /** Lista numerada (passos): `<ol>` em vez de `<ul>`. */
+  ordered?: boolean;
 }
 
 /**
  * Lista de linhas separadas por um traço, sem moldura — dentro de um card que
  * já dá a borda. O traço some na última linha.
  */
-const Root = ({ spacing = "sm", className, ...props }: RowListRootProps) => (
-  <ul className={cn("flex flex-col", SPACING[spacing], className)} {...props} />
-);
+const Root = ({
+  spacing = "sm",
+  framed = false,
+  ordered = false,
+  className,
+  ...props
+}: RowListRootProps) => {
+  const List = ordered ? "ol" : "ul";
+  return (
+    <List
+      className={cn(
+        "flex flex-col",
+        framed
+          ? "overflow-hidden rounded-(--r-md) border border-(--border)"
+          : SPACING[spacing],
+        className
+      )}
+      {...props}
+    />
+  );
+};
 
 interface RowListItemProps extends React.LiHTMLAttributes<HTMLLIElement> {
   /**
