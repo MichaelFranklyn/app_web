@@ -1,8 +1,10 @@
+import { Alert } from "@/components/Alert";
 import { Card } from "@/components/Card";
 import { HelpTooltip } from "@/components/HelpTooltip";
 import { Input } from "@/components/Input";
 import { Stepper } from "@/components/Stepper";
 import { Title } from "@/components/Title";
+import { TriangleAlert } from "lucide-react";
 
 import { ImportMode, TierColumn } from "./interface";
 import { ImportPreviewRow } from "./preview";
@@ -15,6 +17,8 @@ interface StepPricesProps {
   mode: ImportMode;
   tierColumns: TierColumn[];
   setTierColumns: (tiers: TierColumn[]) => void;
+  /** Níveis repetidos do modelo salvo que o sistema consertou ao aplicá-lo. */
+  repairedTierCount: number;
   pricesPerUnit: boolean;
   setPricesPerUnit: (value: boolean) => void;
   previewRows: ImportPreviewRow[];
@@ -26,6 +30,7 @@ export function StepPrices({
   mode,
   tierColumns,
   setTierColumns,
+  repairedTierCount,
   pricesPerUnit,
   setPricesPerUnit,
   previewRows,
@@ -56,6 +61,22 @@ export function StepPrices({
           só. No fim da tela aparecem produtos da planilha com o preço calculado
           — confira.
         </Stepper.Intro>
+      )}
+      {repairedTierCount > 0 && (
+        <Alert.Root variant="warning">
+          <Alert.Icon icon={TriangleAlert} />
+          <Alert.Content>
+            <Alert.Title>Ajustamos o modelo salvo desta fábrica</Alert.Title>
+            <Alert.Description>
+              {repairedTierCount === 1
+                ? "1 nível do modelo estava repetido"
+                : `${repairedTierCount} níveis do modelo estavam repetidos`}{" "}
+              (mesmo nome ou mesma coluna). Usamos o nome do cabeçalho da
+              planilha para cada coluna. Confira abaixo e, no fim, clique em
+              Atualizar modelo para guardar a correção.
+            </Alert.Description>
+          </Alert.Content>
+        </Alert.Root>
       )}
       <TierMapper
         headers={headers}
