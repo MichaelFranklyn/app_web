@@ -7,17 +7,3 @@ export const COMPANY_SETUP_PENDING_QUERY = /* GraphQL */ `
     companySetupPending
   }
 `;
-
-export const COMPANY_SETUP_STEPS_QUERY = /* GraphQL */ `
-  query CompanySetupSteps {
-    companySetupProgress {
-      data {
-        steps {
-          key
-          isDone
-          isRequired
-        }
-      }
-    }
-  }
-`;

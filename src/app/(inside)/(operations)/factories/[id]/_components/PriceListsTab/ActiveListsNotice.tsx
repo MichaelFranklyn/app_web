@@ -22,7 +22,8 @@ export function ActiveListsNotice({ activeCount }: Props) {
           Isso só serve para regiões fiscais diferentes (imposto de outro
           estado). Se a diferença é o grupo de clientes — capital × interior,
           por exemplo — use uma tabela só, com um <Emphasis>nível</Emphasis>{" "}
-          para cada grupo: em <Emphasis>Importar tabela</Emphasis>, escolha{" "}
+          para cada grupo: em{" "}
+          <Emphasis>Nova tabela › Importar planilha</Emphasis>, escolha{" "}
           <Emphasis>Preços de outro grupo de clientes</Emphasis>.
         </Alert.Description>
       </Alert.Content>

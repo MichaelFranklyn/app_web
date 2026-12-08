@@ -9,14 +9,14 @@ export const factoryPricesFlow: FlowDefinition = {
   description: "Como criar, importar e versionar as tabelas de preço.",
   group: "Catálogo e preços",
   route: FLOW_ROUTES.factoryPrices,
-  version: 1,
+  version: 2,
   autoStart: true,
   steps: [
     {
       element: '[data-tour="prices-actions"]',
-      title: "Criar, importar ou clonar",
+      title: "Nova tabela",
       description:
-        "Crie uma tabela nova, importe de uma planilha da fábrica ou clone uma tabela existente para fazer um reajuste.",
+        "Aqui você escolhe de onde vêm os preços: importar a planilha da fábrica, criar a tabela sem importação ou clonar uma que já existe para um reajuste.",
       side: "bottom",
       align: "end",
     },

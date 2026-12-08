@@ -52,7 +52,7 @@ export interface ImportPriceListModalProps {
   companyFactoryId: string;
   factoryId: string;
   onImported: () => void;
-  /** Controlado pelo menu "Mais ações" da aba (o deep link
+  /** Controlado por NewPriceListActions (o deep link
    *  `?import=price-list` abre já no estado inicial dele). */
   open: boolean;
   onOpenChange: (open: boolean) => void;

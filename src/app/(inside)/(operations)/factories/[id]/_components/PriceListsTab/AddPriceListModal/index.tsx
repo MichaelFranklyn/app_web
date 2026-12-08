@@ -12,10 +12,11 @@ import { toIsoDate } from "@/utils/format/date";
 import { useInvalidateQueriesClient } from "@/hooks/useInvalidateQueries";
 import { PRICE_LIST_CACHE_FIELDS } from "@/utils/cacheFields";
 import { useMutation } from "@apollo/client/react";
-import { Plus } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { FactoryPriceListNode } from "../gql";
 import { CREATE_FACTORY_PRICE_LIST_MUTATION } from "./gql";
+import { NewPriceListChoice } from "./NewPriceListChoice";
 
 interface CreatePriceListResponse {
   createFactoryPriceList: {
@@ -30,14 +31,29 @@ interface Props {
   companyFactoryId: string;
   onAdded: () => void;
   onAddOptimistic: (priceList: FactoryPriceListNode) => void;
+  /** Leva à importação da planilha. Ausente sem o recurso BULK_IMPORT. Quem
+   *  chama abre o modal de importar depois que este fecha (modal sobre modal
+   *  é proibido). */
+  onChooseImport?: () => void;
+  /** Leva ao clone. Ausente com menos de 2 tabelas. */
+  onChooseClone?: () => void;
 }
+
+/** null = ainda escolhendo de onde vêm os preços; "manual" = o formulário. */
+type Mode = null | "manual";
 
 export function AddPriceListModal({
   companyFactoryId,
   onAdded,
   onAddOptimistic,
+  onChooseImport,
+  onChooseClone,
 }: Props) {
   const [open, setOpen] = useState(false);
+  // Sem importar nem clonar, a única ida é o formulário: pula a pergunta.
+  const hasChoice = Boolean(onChooseImport || onChooseClone);
+  const [mode, setMode] = useState<Mode>(null);
+  const showForm = !hasChoice || mode === "manual";
   const formRef = useRef<FormBuilderRef>(null);
   const [createPriceList] = useMutation<CreatePriceListResponse>(
     CREATE_FACTORY_PRICE_LIST_MUTATION
@@ -63,7 +79,7 @@ export function AddPriceListModal({
               {
                 name: "region",
                 type: "text",
-                label: "Região (opcional)",
+                label: "Região",
                 required: false,
                 placeholder: "Ex: NORDESTE, ICMS 7% — vazio = geral",
                 hint: "Tabelas de regiões diferentes podem ficar ativas ao mesmo tempo.",
@@ -73,11 +89,13 @@ export function AddPriceListModal({
                 type: "date",
                 label: "Vigência início",
                 required: true,
+                placeholder: "dd/mm/aaaa",
               },
               {
                 name: "validUntil",
                 type: "date",
-                label: "Vigência fim (opcional)",
+                label: "Vigência fim",
+                placeholder: "Sem data final",
                 required: false,
               },
             ],
@@ -90,8 +108,20 @@ export function AddPriceListModal({
 
   const handleClose = (v: boolean) => {
     setOpen(v);
-    if (!v) formRef.current?.resetForm();
+    if (!v) {
+      formRef.current?.resetForm();
+      setMode(null);
+    }
   };
+
+  // Fecha este antes de o outro abrir: um modal por vez.
+  const goTo = (next?: () => void) =>
+    next
+      ? () => {
+          handleClose(false);
+          next();
+        }
+      : undefined;
 
   const handleSubmit = async (data: Record<string, unknown>) => {
     const validUntil = toIsoDate(data.validUntil);
@@ -149,43 +179,89 @@ export function AddPriceListModal({
         </Button.Root>
       </Modal.Trigger>
 
-      <Modal.Content size="md">
+      <Modal.Content
+        size={showForm ? "md" : onChooseImport && onChooseClone ? "4xl" : "3xl"}
+      >
         <Modal.Header
           title="Nova tabela de preços"
-          description="Crie uma tabela para vincular preços aos produtos desta fábrica."
+          description={
+            showForm
+              ? "Dê um nome e a vigência. Os preços você lança depois, produto por produto."
+              : "De onde vêm os preços desta tabela?"
+          }
         />
-        <Modal.Body>
-          <FormBuilder
-            ref={formRef}
-            steps={steps}
-            onSubmit={handleSubmit}
-            loading={isLoading}
-            unstyled
-          />
-        </Modal.Body>
-        <Modal.Footer>
-          <Modal.Close asChild>
-            <Button.Root
-              type="button"
-              appearance="ghost"
-              color="neutral"
-              size="md"
-              disabled={isLoading}
-            >
-              <Button.Title>Cancelar</Button.Title>
-            </Button.Root>
-          </Modal.Close>
-          <Button.Root
-            type="button"
-            appearance="solid"
-            color="amber"
-            size="md"
-            loading={isLoading}
-            onClick={() => formRef.current?.submitForm()}
-          >
-            <Button.Title>Criar tabela</Button.Title>
-          </Button.Root>
-        </Modal.Footer>
+        {showForm ? (
+          <>
+            <Modal.Body>
+              <FormBuilder
+                ref={formRef}
+                steps={steps}
+                onSubmit={handleSubmit}
+                loading={isLoading}
+                unstyled
+              />
+            </Modal.Body>
+            <Modal.Footer>
+              {hasChoice ? (
+                <Button.Root
+                  type="button"
+                  appearance="ghost"
+                  color="neutral"
+                  size="md"
+                  disabled={isLoading}
+                  onClick={() => setMode(null)}
+                >
+                  <Button.Icon icon={ArrowLeft} />
+                  <Button.Title>Voltar</Button.Title>
+                </Button.Root>
+              ) : (
+                <Modal.Close asChild>
+                  <Button.Root
+                    type="button"
+                    appearance="ghost"
+                    color="neutral"
+                    size="md"
+                    disabled={isLoading}
+                  >
+                    <Button.Title>Cancelar</Button.Title>
+                  </Button.Root>
+                </Modal.Close>
+              )}
+              <Button.Root
+                type="button"
+                appearance="solid"
+                color="amber"
+                size="md"
+                loading={isLoading}
+                onClick={() => formRef.current?.submitForm()}
+              >
+                <Button.Title>Criar tabela</Button.Title>
+              </Button.Root>
+            </Modal.Footer>
+          </>
+        ) : (
+          <>
+            <Modal.Body>
+              <NewPriceListChoice
+                onImport={goTo(onChooseImport)}
+                onManual={() => setMode("manual")}
+                onClone={goTo(onChooseClone)}
+              />
+            </Modal.Body>
+            <Modal.Footer>
+              <Modal.Close asChild>
+                <Button.Root
+                  type="button"
+                  appearance="ghost"
+                  color="neutral"
+                  size="md"
+                >
+                  <Button.Title>Cancelar</Button.Title>
+                </Button.Root>
+              </Modal.Close>
+            </Modal.Footer>
+          </>
+        )}
       </Modal.Content>
     </Modal.Root>
   );

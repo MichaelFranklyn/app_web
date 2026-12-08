@@ -16,7 +16,7 @@ import { SetupSkeleton } from "./_components/SetupSkeleton";
 import { SetupFactoryList } from "./_components/SetupFactoryList";
 import { SetupStepCard } from "./_components/SetupStepCard";
 import { useCompanySetup } from "./useCompanySetup";
-import { SETUP_STEP_CONTENT, blockingStep, stepSummary } from "./utils";
+import { SETUP_STEP_CONTENT, stepSummary } from "./utils";
 
 export default function ImportSettingsContent() {
   const { progress, loading, error, refetch, complete, isCompleting } =
@@ -75,47 +75,36 @@ export default function ImportSettingsContent() {
             </Progress.Root>
           )}
 
-          {steps.map((step, index) => {
-            const blocker = blockingStep(steps, index);
-            return (
-              <SetupStepCard
-                key={step.key}
-                number={index + 1}
-                step={step}
-                content={SETUP_STEP_CONTENT[step.key]}
-                summary={stepSummary(step.key, progress)}
-                isNext={!progress.isCompleted && step.key === nextKey}
-                collapsed={progress.isCompleted && step.isDone && !blocker}
-                blockedBy={
-                  blocker
-                    ? {
-                        number: steps.findIndex((s) => s.key === blocker) + 1,
-                        title: SETUP_STEP_CONTENT[blocker].title,
-                      }
-                    : null
-                }
-                extraAction={
-                  step.key === "SELLERS" ? (
-                    <ImportSellersModal onImported={() => refetch()} />
-                  ) : step.key === "ORDER_HISTORY" && !blocker ? (
-                    <Button.Link
-                      href="/settings/import/pdfs"
-                      appearance="outline"
-                      color="neutral"
-                      size="sm"
-                    >
-                      <Button.Icon icon={FileText} />
-                      <Button.Title>Importar PDFs</Button.Title>
-                    </Button.Link>
-                  ) : undefined
-                }
-              >
-                {step.key === "FACTORIES" && !blocker && (
-                  <SetupFactoryList factories={progress.factories} />
-                )}
-              </SetupStepCard>
-            );
-          })}
+          {steps.map((step, index) => (
+            <SetupStepCard
+              key={step.key}
+              number={index + 1}
+              step={step}
+              content={SETUP_STEP_CONTENT[step.key]}
+              summary={stepSummary(step.key, progress)}
+              isNext={!progress.isCompleted && step.key === nextKey}
+              collapsed={progress.isCompleted && step.isDone}
+              extraAction={
+                step.key === "SELLERS" ? (
+                  <ImportSellersModal onImported={() => refetch()} />
+                ) : step.key === "ORDER_HISTORY" ? (
+                  <Button.Link
+                    href="/settings/import/pdfs"
+                    appearance="outline"
+                    color="neutral"
+                    size="sm"
+                  >
+                    <Button.Icon icon={FileText} />
+                    <Button.Title>Importar PDFs</Button.Title>
+                  </Button.Link>
+                ) : undefined
+              }
+            >
+              {step.key === "FACTORIES" && (
+                <SetupFactoryList factories={progress.factories} />
+              )}
+            </SetupStepCard>
+          ))}
 
           {!progress.isCompleted && (
             <CompleteSetupCard
