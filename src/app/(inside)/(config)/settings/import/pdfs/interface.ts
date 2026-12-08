@@ -38,7 +38,21 @@ export interface PdfOrderItem {
   quantity: string;
   unitPrice: string | null;
   ipiRate: string | null;
+  /** O preço como veio no PDF, com os impostos somados; só quando era assim. */
+  printedPrice?: string | null;
+  /** De onde tiramos os impostos do preço impresso (só quando ele os somava). */
+  priceTaxes?: PdfPriceTaxes | null;
+  /** O preço com impostos, da coluna ensinada ("+IPI+ST"), quando há. */
+  grossPrice?: string | null;
+  /** A ST do item em % sobre o preço sem imposto; sem ela, vale a do cadastro. */
+  stRate?: string | null;
 }
+
+/**
+ * PDF: o PDF dizia quanto era o imposto do item; PRODUCT: tiramos o IPI pelo
+ * cadastro do produto; UNKNOWN: o preço tem impostos e não sabemos quanto.
+ */
+export type PdfPriceTaxes = "PDF" | "PRODUCT" | "UNKNOWN";
 
 export interface PdfImportFile {
   id: string;

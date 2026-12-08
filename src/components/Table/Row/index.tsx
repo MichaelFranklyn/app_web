@@ -11,7 +11,7 @@ interface TableRowProps extends React.HTMLAttributes<HTMLTableRowElement> {
 }
 
 export const Row = React.forwardRef<HTMLTableRowElement, TableRowProps>(
-  ({ className, href, onClick, ...props }, ref) => {
+  ({ className, href, onClick, onKeyDown, ...props }, ref) => {
     const router = useRouter();
 
     const handleClick = (e: React.MouseEvent<HTMLTableRowElement>) => {
@@ -33,6 +33,18 @@ export const Row = React.forwardRef<HTMLTableRowElement, TableRowProps>(
       onClick?.(e);
     };
 
+    // Linha com href também abre pelo teclado (WCAG 2.1.1): ela entra no Tab
+    // e o Enter na própria linha navega. Enter num botão de dentro segue com
+    // o botão (design critique, 07/12/2026).
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLTableRowElement>) => {
+      if (href && e.key === "Enter" && e.target === e.currentTarget) {
+        e.preventDefault();
+        announceNavigation(href);
+        router.push(href);
+      }
+      onKeyDown?.(e);
+    };
+
     const isInteractive = !!onClick || !!href;
 
     return (
@@ -44,6 +56,8 @@ export const Row = React.forwardRef<HTMLTableRowElement, TableRowProps>(
           className
         )}
         onClick={handleClick}
+        onKeyDown={handleKeyDown}
+        tabIndex={href ? 0 : undefined}
         {...props}
       />
     );

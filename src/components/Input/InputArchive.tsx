@@ -9,6 +9,7 @@ import { Title } from "@/components/Title";
 import { cn } from "@/lib/utils";
 import { ICON_SIZE } from "@/components/Icon";
 import { formatFileSize } from "@/utils/format/fileSize";
+import { acceptLabel } from "./acceptLabel";
 
 export interface InputArchiveProps extends Omit<
   React.InputHTMLAttributes<HTMLInputElement>,
@@ -47,6 +48,7 @@ export const InputArchive = React.forwardRef<
     ref
   ) => {
     const inputRef = useRef<HTMLInputElement | null>(null);
+    const formats = accept ? acceptLabel(accept) : "";
     const [isDragging, setIsDragging] = useState(false);
     const [localError, setLocalError] = useState<string | null>(null);
 
@@ -193,10 +195,17 @@ export const InputArchive = React.forwardRef<
             </div>
             <div>
               <Title variant="body-md" weight="semibold" className="mt-2">
-                Clique para selecionar ou arraste até aqui
+                {/* No toque não se arrasta arquivo (design critique,
+                    07/12/2026). */}
+                <span className="pointer-coarse:hidden">
+                  Clique para selecionar ou arraste até aqui
+                </span>
+                <span className="hidden pointer-coarse:inline">
+                  Toque para escolher
+                </span>
               </Title>
               <Title variant="body-sm" color="muted" className="mt-1">
-                {accept ? `Arquivos suportados: ${accept}` : "Qualquer arquivo"}
+                {formats ? `Formatos aceitos: ${formats}` : "Qualquer arquivo"}
               </Title>
               <Title variant="body-xs" color="muted2" className="mt-1">
                 {variant === "single"
@@ -204,7 +213,7 @@ export const InputArchive = React.forwardRef<
                   : maxFiles
                     ? `Até ${maxFiles} arquivos`
                     : "Anexar arquivos múltiplos"}{" "}
-                (Max. {maxSizeMb}MB)
+                (até {maxSizeMb} MB{variant === "single" ? "" : " cada"})
               </Title>
             </div>
           </div>

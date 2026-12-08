@@ -87,7 +87,7 @@ export const Indicator = ({
           <button
             type="button"
             onClick={handleClick}
-            disabled={!isInteractive}
+            disabled={!isInteractive && !isActive}
             className={btnClass}
             aria-current={isActive ? "step" : undefined}
           >
@@ -121,7 +121,10 @@ export const Indicator = ({
       <button
         type="button"
         onClick={handleClick}
-        disabled={!isInteractive}
+        // O passo atual não é "indisponível": o leitor de tela o anunciava
+        // assim. Fica habilitado com aria-current; o clique já não faz nada
+        // (design critique, 07/12/2026).
+        disabled={!isInteractive && !isActive}
         className={btnClass}
         aria-current={isActive ? "step" : undefined}
       >

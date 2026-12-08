@@ -2,6 +2,7 @@ import type { SelectOption } from "@/components/Input";
 import { ThemeColor } from "@/lib/theme";
 import { isValidCnpj } from "@/utils/document";
 import { BRT_TIME_ZONE, formatDateAtTime } from "@/utils/format/date";
+import { formatMoney } from "@/utils/format/masks";
 import { plural } from "@/utils/format/plural";
 
 import {
@@ -359,11 +360,46 @@ export function fileBlocker(
   if (!fileOrderDate(file, override)) return "informe a data do pedido.";
   if (!fileSellerId(defaults, file, override))
     return file.clientId
-      ? "o cliente não tem vendedor ligado nesta fábrica. Escolha o vendedor deste pedido no campo Vendedor."
+      ? "o cliente não tem vendedor ligado nesta fábrica. Escolha o vendedor no campo Vendedor, logo abaixo."
       : fileNeedsClient(file)
-        ? "escolha o vendedor deste pedido no campo Vendedor."
-        : "o cliente não está na carteira, então não há vendedor ligado a ele. Escolha o vendedor deste pedido no campo Vendedor.";
+        ? "escolha o vendedor no campo Vendedor, logo abaixo."
+        : "o cliente não está na carteira, então não tem vendedor ligado. Escolha o vendedor no campo Vendedor, logo abaixo.";
   return null;
+}
+
+/**
+ * O que trava o "Próximo PDF" no PDF da tela: a leitura que não terminou, o
+ * PDF que não deu para ler ou o aviso que falta acertar. Nulo = pode seguir.
+ */
+export function pdfStepBlocker(
+  defaults: PdfDefaults,
+  file: PdfImportFile,
+  override?: PdfFileOverride
+): string | null {
+  if (file.status === "PENDING") return "Espere a leitura deste PDF.";
+  if (file.status === "FAILED") {
+    return "Este PDF não foi lido: exclua-o para seguir.";
+  }
+  if (file.status !== "READ") return null;
+  return fileBlocker(defaults, file, override)
+    ? "Acerte o aviso deste PDF para seguir."
+    : null;
+}
+
+/**
+ * Até onde o lote foi conferido: o primeiro PDF ainda não visto ou travado
+ * (nulo = todos vistos e certos). Em número de tela, 1 = o primeiro.
+ */
+export function firstPdfToCheck(
+  open: PdfImportFile[],
+  seen: ReadonlySet<string>,
+  defaults: PdfDefaults,
+  overrides: Record<string, PdfFileOverride>
+): number | null {
+  const index = open.findIndex(
+    (f) => !seen.has(f.id) || pdfStepBlocker(defaults, f, overrides[f.id])
+  );
+  return index < 0 ? null : index + 1;
 }
 
 /**
@@ -458,6 +494,7 @@ export function buildPdfRows(
         createClient,
         factoryClientCode,
         ipiRate: item.ipiRate,
+        stRate: item.stRate ?? null,
       });
       next += 1;
     }
@@ -532,6 +569,25 @@ const money = (text: string | null | undefined): number | null => {
 };
 
 /**
+ * Σ alíquota × subtotal dos itens que trazem a alíquota do IPI. Alíquota 0 é
+ * resposta (o PDF diz que não tem IPI), não falta dela. Nulo quando nenhum
+ * item trouxe alíquota: aí vale o IPI do rodapé.
+ */
+export function fileItemsIpi(file: PdfImportFile): number | null {
+  let ipi = 0;
+  let hasRate = false;
+  for (const item of file.items ?? []) {
+    const rate = money(item.ipiRate);
+    const qty = Number(item.quantity);
+    const price = money(item.unitPrice);
+    if (rate == null || price == null || !isFinite(qty)) continue;
+    hasRate = true;
+    ipi += Math.round(qty * price * rate) / 100;
+  }
+  return hasRate ? ipi : null;
+}
+
+/**
  * Os valores do pedido: o preço do item no PDF é sem imposto, e o total do
  * rodapé é com. Mostrar só a soma dos itens faz parecer que o pedido saiu
  * mais barato; aqui o IPI e a ST entram, e o subtotal impresso confere a
@@ -541,20 +597,12 @@ export function fileAmounts(file: PdfImportFile): PdfFileAmounts | null {
   const read = fileItemsTotal(file);
   if (!read) return null;
   const totals = file.header?.totals;
-  let ipiFromItems = 0;
-  let hasRate = false;
-  for (const item of file.items ?? []) {
-    const rate = money(item.ipiRate);
-    const qty = Number(item.quantity);
-    const price = money(item.unitPrice);
-    if (!rate || price == null || !isFinite(qty)) continue;
-    hasRate = true;
-    ipiFromItems += Math.round(qty * price * rate) / 100;
-  }
-  const ipi = hasRate ? ipiFromItems : (money(totals?.ipi) ?? 0);
+  const ipi = fileItemsIpi(file) ?? money(totals?.ipi) ?? 0;
   const st = money(totals?.st) ?? 0;
   const printedTotal = money(totals?.total);
-  const printed = money(totals?.items);
+  // Subtotal zerado é a coluna do lado (IPI/ST na linha "Subtotal: 0,00 0,00
+  // 4.067,64"), não o dos produtos — o back já descarta; aqui vale para os lidos antes.
+  const printed = money(totals?.items) || null;
   const tolerance = 0.01 * ((file.items?.length ?? 0) + 1);
   const mismatched =
     printed != null &&
@@ -568,6 +616,68 @@ export function fileAmounts(file: PdfImportFile): PdfFileAmounts | null {
     unpriced: read.unpriced,
     printedItems: mismatched ? printed : null,
   };
+}
+
+/** Quantos itens vieram com o preço com impostos, por de onde tiramos o imposto. */
+function countPriceTaxes(file: PdfImportFile) {
+  const count = { PDF: 0, PRODUCT: 0, UNKNOWN: 0 };
+  for (const item of file.items ?? [])
+    if (item.priceTaxes) count[item.priceTaxes] += 1;
+  return count;
+}
+
+/**
+ * O aviso de que os preços do PDF vinham com os impostos somados e nós os
+ * tiramos — o pedido guarda o preço sem imposto. Nulo quando nenhum item veio
+ * assim. Os que não deu para tirar viram sinal de leitura (`fileReadingSigns`).
+ */
+export function filePriceTaxesNote(file: PdfImportFile): string | null {
+  const count = countPriceTaxes(file);
+  if (!count.PDF && !count.PRODUCT) return null;
+  const from =
+    count.PDF && count.PRODUCT
+      ? "pelos valores do PDF e, onde ele não dizia, pelo IPI do cadastro do produto"
+      : count.PDF
+        ? "pelos valores de imposto que o próprio PDF traz"
+        : "pelo IPI do cadastro de cada produto";
+  return `Os preços deste PDF vêm com os impostos somados. Para o pedido, tiramos os impostos ${from}.`;
+}
+
+/**
+ * Por que a leitura deste PDF pode ter errado, em frases curtas para a pessoa:
+ * sem número, item sem preço, itens que não fecham com o rodapé, data de hoje
+ * (quase sempre a data em que o PDF foi impresso, não a do pedido). Vazio é
+ * leitura sem sinal de erro. É o que abre o "mostre onde fica".
+ * @param today ISO de hoje no fuso do negócio (`getBrtTodayIso()`).
+ */
+export function fileReadingSigns(file: PdfImportFile, today: string): string[] {
+  if (file.status !== "READ" || !file.header) return [];
+  const header = file.header;
+  const signs: string[] = [];
+  if (!header.orderNumber) signs.push("não achamos o número do pedido");
+  if (header.orderDate === today)
+    signs.push(
+      "a data lida é a de hoje; pode ser a data de impressão, não a do pedido"
+    );
+  const items = file.items ?? [];
+  const unpriced = items.filter((item) => money(item.unitPrice) == null).length;
+  if (unpriced > 0)
+    signs.push(
+      unpriced === items.length
+        ? "nenhum item veio com preço"
+        : plural(unpriced, "item veio sem preço", "itens vieram sem preço")
+    );
+  const taxed = countPriceTaxes(file).UNKNOWN;
+  if (taxed > 0)
+    signs.push(
+      `${plural(taxed, "item tem", "itens têm")} o preço com impostos somados, e não sabemos quanto é o imposto; confira o preço sem imposto`
+    );
+  const amount = fileAmounts(file);
+  if (amount?.printedItems != null)
+    signs.push(
+      `os itens somam ${formatMoney(amount.items)}, mas o PDF diz ${formatMoney(amount.printedItems)} em produtos`
+    );
+  return signs;
 }
 
 /** Em que pé está o PDF, para a etiqueta da lista. */

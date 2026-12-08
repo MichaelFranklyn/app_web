@@ -290,13 +290,16 @@
   --z-raised: 1; /* cabeçalho fixo da tabela sobre as linhas */
   --z-sticky: 10; /* topbar e cabeçalho da landing */
   --z-selection-bar: 40; /* barra de seleção em massa: abre modais, fica abaixo */
+  /* Botão de recolher, na borda da sidebar (só desktop). Acima do conteúdo e
+     abaixo de qualquer escurecimento: com 95 ele ficava por cima do overlay
+     do modal (design critique, 07/12/2026). */
+  --z-shell-toggle: 45;
   --z-drawer-backdrop: 50;
   --z-drawer: 55;
   --z-modal: 60; /* acima do Drawer: "Editar visita" abre do painel */
   --z-progress: 70; /* barra de troca de tela */
   --z-shell-backdrop: 80; /* sidebar no celular */
   --z-shell: 90;
-  --z-shell-toggle: 95; /* botão de recolher, na borda da sidebar */
   --z-skip-link: 100;
   --z-filter-panel: 200;
   --z-popover: 300; /* Dropdown, Select, calendário: abrem de dentro de tudo acima */

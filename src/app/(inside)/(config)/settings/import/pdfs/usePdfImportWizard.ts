@@ -28,8 +28,10 @@ import {
   batchDefaults,
   buildPdfCorrections,
   buildPdfRows,
+  firstPdfToCheck,
   importedFileIds,
   pdfBatchPath,
+  pdfStepBlocker,
 } from "./utils";
 
 export const PDF_STEPS = { BATCH: 0, FILES: 1, REVIEW: 2 } as const;
@@ -50,11 +52,12 @@ export function usePdfImportWizard(initialBatchId: string | null) {
   );
   // A fábrica escolhida no passo 1; com o lote aberto, nulo = a do lote.
   const [factoryChoice, setFactoryChoice] = useState<string | null>(null);
-  // O que a pessoa mudou nos padrões; o resto vem do lote (os lotes antigos
-  // ainda guardam vendedor e situação).
-  const [defaultsChange, setDefaultsChange] = useState<Partial<PdfDefaults>>(
-    {}
-  );
+  // No passo dos PDFs, um por vez: o da tela e os que a pessoa já viu. O
+  // "Próximo PDF" só leva adiante com o da tela certo, e o "Revisar e
+  // importar" só aparece no último, com todos vistos (pedido do usuário,
+  // 08/12/2026: conferir PDF a PDF, sem padrão para todos).
+  const [current, setCurrent] = useState(0);
+  const [seenIds, setSeenIds] = useState<ReadonlySet<string>>(new Set());
   // O que a pessoa acertou em cada PDF; `overrides` (abaixo) soma a isso o
   // que a leitura aprendeu da fábrica.
   const [typed, setOverrides] = useState<Record<string, PdfFileOverride>>({});
@@ -83,15 +86,15 @@ export function usePdfImportWizard(initialBatchId: string | null) {
     pdf.batch && factoryId && factoryId !== pdf.batch.factoryId
   );
 
-  const defaults = useMemo<PdfDefaults>(() => {
-    const base: PdfDefaults = pdf.batch
-      ? batchDefaults(pdf.batch)
-      : { sellerId: null, status: "DELIVERED" };
-    return { ...base, ...defaultsChange };
-  }, [pdf.batch, defaultsChange]);
-
-  const setDefaults = (change: Partial<PdfDefaults>) =>
-    setDefaultsChange((all) => ({ ...all, ...change }));
+  // Vendedor e situação de partida: os do lote (os antigos ainda os guardam);
+  // a troca é feita em cada PDF.
+  const defaults = useMemo<PdfDefaults>(
+    () =>
+      pdf.batch
+        ? batchDefaults(pdf.batch)
+        : { sellerId: null, status: "DELIVERED" },
+    [pdf.batch]
+  );
 
   const overrides = useMemo(
     () => applySuggestions(pdf.files, typed),
@@ -112,6 +115,33 @@ export function usePdfImportWizard(initialBatchId: string | null) {
       [fileId]: { ...all[fileId], ...change },
     }));
 
+  const openFiles = useMemo(
+    () => pdf.files.filter((f) => f.status !== "IMPORTED"),
+    [pdf.files]
+  );
+  // O índice se acomoda quando um PDF sai ou entra no lote.
+  const fileIndex = Math.min(current, Math.max(openFiles.length - 1, 0));
+  const shownFile = openFiles[fileIndex] ?? null;
+  const seen = useMemo(
+    () => (shownFile ? new Set([...seenIds, shownFile.id]) : seenIds),
+    [seenIds, shownFile]
+  );
+  const isLastFile = fileIndex >= openFiles.length - 1;
+  const shownBlocker = shownFile
+    ? pdfStepBlocker(defaults, shownFile, overrides[shownFile.id])
+    : null;
+  const pendingFile = firstPdfToCheck(openFiles, seen, defaults, overrides);
+
+  const goToFile = (index: number) => {
+    setSeenIds(seen);
+    setCurrent(index);
+  };
+
+  const resetFiles = () => {
+    setCurrent(0);
+    setSeenIds(new Set());
+  };
+
   /**
    * O lote recém-aberto passa a morar no endereço dele sem remontar a tela
    * (o `replaceState` do navegador conversa com o roteador do Next).
@@ -119,7 +149,7 @@ export function usePdfImportWizard(initialBatchId: string | null) {
   const openBatch = (id: string) => {
     setBatchId(id);
     setOverrides({});
-    setDefaultsChange({});
+    resetFiles();
     run.reset();
     window.history.replaceState(null, "", pdfBatchPath(id));
   };
@@ -221,7 +251,8 @@ export function usePdfImportWizard(initialBatchId: string | null) {
         await submitFactory(batchId, factoryId);
       } else setStep(PDF_STEPS.FILES);
     } else if (step === PDF_STEPS.FILES) {
-      if (await run.check(runInput())) setStep(PDF_STEPS.REVIEW);
+      if (!isLastFile) goToFile(fileIndex + 1);
+      else if (await run.check(runInput())) setStep(PDF_STEPS.REVIEW);
     } else {
       await importNow();
     }
@@ -236,11 +267,16 @@ export function usePdfImportWizard(initialBatchId: string | null) {
   /** Depois de importar: volta aos PDFs do mesmo lote para mandar mais. */
   const sendMore = () => {
     setOverrides({});
+    resetFiles();
     run.reset();
     setStep(PDF_STEPS.FILES);
   };
 
   const back = () => {
+    if (step === PDF_STEPS.FILES && fileIndex > 0) {
+      goToFile(fileIndex - 1);
+      return;
+    }
     if (step === PDF_STEPS.REVIEW) run.resetPreview();
     setStep((s) => Math.max(s - 1, 0));
   };
@@ -249,7 +285,11 @@ export function usePdfImportWizard(initialBatchId: string | null) {
     step === PDF_STEPS.BATCH
       ? Boolean(factoryId)
       : step === PDF_STEPS.FILES
-        ? !upload.sending && !pdf.reading && build.rows.length > 0
+        ? !upload.sending &&
+          !shownBlocker &&
+          (isLastFile
+            ? !pdf.reading && pendingFile === null && build.rows.length > 0
+            : true)
         : (run.preview?.ordersCreated ?? 0) > 0;
 
   return {
@@ -264,7 +304,14 @@ export function usePdfImportWizard(initialBatchId: string | null) {
       creating: creating.isLoading,
     },
     defaults,
-    setDefaults,
+    files: {
+      open: openFiles,
+      index: fileIndex,
+      isLast: isLastFile,
+      blocker: shownBlocker,
+      pending: pendingFile,
+      goTo: goToFile,
+    },
     options,
     pdf,
     upload,
