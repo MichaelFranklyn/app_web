@@ -17,7 +17,13 @@ import {
 } from "@/utils/format/date";
 import { formatMoney } from "@/utils/format/masks";
 import { plural } from "@/utils/format/plural";
-import { Info, MousePointerClick, RotateCw, Trash2 } from "lucide-react";
+import {
+  CheckCircle2,
+  Info,
+  MousePointerClick,
+  RotateCw,
+  Trash2,
+} from "lucide-react";
 import React, { useState } from "react";
 
 import { HistoryOrderStatus, MatchOption } from "../../../interface";
@@ -44,6 +50,7 @@ import { DeletePdfFileModal } from "../DeletePdfFileModal";
 import { PdfClientFields } from "../PdfClientFields";
 import { PdfLearnedNotice } from "../PdfLearnedNotice";
 import { PdfTeachModal } from "../PdfTeachModal";
+import { useConfirmReading } from "./useConfirmReading";
 import { useFactoryTermNames } from "./useFactoryTermNames";
 import { useTeachPrompt } from "./useTeachPrompt";
 
@@ -122,6 +129,35 @@ export function PdfFileRow({
     hasSigns: signs.length > 0,
     isBlocked: deleting || disabled,
   });
+  const { confirm, isConfirming } = useConfirmReading(batchId, file.id);
+  const isConfirmed = Boolean(header?.readingConfirmed);
+  const canCheck = isRead && Boolean(header);
+  // Os dois botões da conferência: a resposta da pessoa é o que ensina.
+  const checkActions = (color: "amber" | "blue") => (
+    <Alert.Actions>
+      <Button.Root
+        appearance="outline"
+        color={color}
+        size="sm"
+        disabled={disabled || isConfirming}
+        loading={isConfirming}
+        onClick={() => confirm()}
+      >
+        <Button.Icon icon={CheckCircle2} />
+        <Button.Title>Está certo</Button.Title>
+      </Button.Root>
+      <Button.Root
+        appearance="solid"
+        color={color}
+        size="sm"
+        disabled={disabled || isConfirming}
+        onClick={() => teach.setOpen(true)}
+      >
+        <Button.Icon icon={MousePointerClick} />
+        <Button.Title>Está errado</Button.Title>
+      </Button.Root>
+    </Alert.Actions>
+  );
 
   const title = header
     ? header.orderNumber
@@ -271,39 +307,48 @@ export function PdfFileRow({
                   </ul>
                 )}
               </Alert.Description>
+              <Alert.Description>
+                Confira no PDF: se os valores abaixo estão certos, diga que está
+                certo e o aviso sai; se não, mostre onde fica o valor certo. Nos
+                dois casos a leitura aprende para os próximos PDFs desta
+                fábrica.
+              </Alert.Description>
             </Alert.Content>
-            <Alert.Actions>
-              <Button.Root
-                appearance="solid"
-                color="amber"
-                size="sm"
-                disabled={disabled}
-                onClick={() => teach.setOpen(true)}
-              >
-                <Button.Icon icon={MousePointerClick} />
-                <Button.Title>Mostrar onde fica</Button.Title>
-              </Button.Root>
-            </Alert.Actions>
+            {checkActions("amber")}
           </Alert.Root>
         )}
         {/* Sem sinal de erro, o convite a conferir fica no mesmo lugar e com
             o mesmo peso do aviso. Os dois abrem o card (só o acerto que trava
             vem antes): embaixo dos dados lidos, ninguém os achava (pedido do
             usuário, 08/12/2026). */}
-        {isRead && header && signs.length === 0 && (
+        {canCheck && !isConfirmed && signs.length === 0 && (
           <Alert.Root variant="info">
             <Alert.Icon icon={Info} />
             <Alert.Content>
               <Alert.Title>Confira a leitura</Alert.Title>
               <Alert.Description>
-                Algum valor abaixo não bate com o PDF? Mostre onde ele fica e a
-                leitura aprende para os próximos PDFs desta fábrica.
+                Os valores abaixo batem com o PDF? Dizer que está certo ensina a
+                leitura; se algo estiver errado, mostre onde fica o valor certo.
+                Nos dois casos os próximos PDFs desta fábrica saem melhores.
+              </Alert.Description>
+            </Alert.Content>
+            {checkActions("blue")}
+          </Alert.Root>
+        )}
+        {/* Conferida: o aviso vira um recado discreto, e o caminho para
+            corrigir continua ali se a pessoa achar algo depois. */}
+        {canCheck && isConfirmed && (
+          <Alert.Root variant="success">
+            <Alert.Icon icon={CheckCircle2} />
+            <Alert.Content>
+              <Alert.Description>
+                Leitura conferida. Achou algo errado depois? Mostre onde fica.
               </Alert.Description>
             </Alert.Content>
             <Alert.Actions>
               <Button.Root
-                appearance="outline"
-                color="blue"
+                appearance="ghost"
+                color="green"
                 size="sm"
                 disabled={disabled}
                 onClick={() => teach.setOpen(true)}

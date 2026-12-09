@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import { HistoryResult, HistoryRowInput } from "./interface";
-import { chunkByOrder, mergeResults, missingProductsAmount } from "./utils";
+import {
+  ImportStoppedError,
+  chunkByOrder,
+  mergeResults,
+  missingProductsAmount,
+} from "./utils";
 
 describe("chunkByOrder", () => {
   const row = (ref: string, n: number): HistoryRowInput => ({
@@ -137,5 +142,34 @@ describe("mergeResults", () => {
       }),
     ]);
     expect(merged.newPaymentTerms).toHaveLength(2);
+  });
+});
+
+describe("ImportStoppedError", () => {
+  it("falha na primeira parte: diz que nada foi gravado, com o motivo do servidor", () => {
+    const error = new ImportStoppedError(
+      "Fábrica sem tabela de preço.",
+      0,
+      3,
+      0
+    );
+    expect(error.isPartial).toBe(false);
+    expect(error.message).toBe(
+      "A importação não foi feita e nada foi gravado: Fábrica sem tabela de preço."
+    );
+  });
+
+  it("parada no meio: diz quantos pedidos entraram e onde desfazer", () => {
+    const error = new ImportStoppedError("tempo esgotado", 2, 5, 40);
+    expect(error.isPartial).toBe(true);
+    expect(error.message).toContain("parou na parte 3 de 5: tempo esgotado.");
+    expect(error.message).toContain("40 pedidos já entraram e estão");
+    expect(error.message).toContain('"Importações feitas"');
+  });
+
+  it("sem motivo do servidor, ainda explica", () => {
+    expect(new ImportStoppedError("", 0, 1, 0).message).toBe(
+      "A importação não foi feita e nada foi gravado: não foi possível importar o histórico."
+    );
   });
 });

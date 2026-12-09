@@ -4147,6 +4147,13 @@ extend type Mutation {
     """
     priceHasTaxes: Boolean = null
   ): OrderPdfTeachResultDataResponse!
+  """
+  A pessoa diz que a leitura do PDF está certa: aprende onde fica cada campo
+  lido que ainda não tinha lugar aprendido (o total dos itens, pela soma dos
+  itens) e marca a leitura como conferida (`header.readingConfirmed`), o que
+  tira o aviso de leitura duvidosa. Uma releitura tira a marca.
+  """
+  confirmOrderPdfImportReading(batchId: UUID!, fileId: UUID!): OrderPdfImportBatchTypeDataResponse!
   """Apaga o lote e os PDFs dele. Pedidos já importados continuam."""
   deleteOrderPdfImportBatch(id: UUID!): BaseResponse!
   """

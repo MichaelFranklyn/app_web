@@ -16,6 +16,7 @@ import {
   HistoryImportBatch,
   HistoryImportBatchesResponse,
 } from "../../interface";
+import { HISTORY_BATCHES_ANCHOR } from "../../utils";
 import { UndoBatchModal } from "./UndoBatchModal";
 
 const COLUMNS = 4;
@@ -45,7 +46,7 @@ export function HistoryBatchesCard() {
   if (!loading && !error && batches.length === 0) return null;
 
   return (
-    <Table.Root>
+    <Table.Root id={HISTORY_BATCHES_ANCHOR} className="scroll-mt-80">
       <Table.CardHead>
         <Table.CardHead.Title>Importações feitas</Table.CardHead.Title>
       </Table.CardHead>

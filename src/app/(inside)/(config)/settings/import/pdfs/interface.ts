@@ -21,6 +21,8 @@ export interface PdfOrderHeader {
   notesPaymentTerms?: string | null;
   /** Os totais do rodapé do PDF, em texto ("1578.00"), quando ele imprime. */
   totals?: PdfPrintedTotals | null;
+  /** A pessoa disse "está certo": a leitura não pede mais conferência. */
+  readingConfirmed?: boolean | null;
 }
 
 /** O rodapé do pedido: itens sem imposto, IPI, ST e o total com tudo. */
