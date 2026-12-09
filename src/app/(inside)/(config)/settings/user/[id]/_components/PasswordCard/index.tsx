@@ -21,8 +21,7 @@ export function PasswordCard({ email, onChangePassword, dataTour }: Props) {
       <Card.Header>
         <Card.Header.Title>Senha de acesso</Card.Header.Title>
         <Card.Header.Description>
-          É com ela que você entra no sistema. Troque sempre que achar que
-          alguém descobriu a sua.
+          É com ela que você entra. Troque se alguém descobrir.
         </Card.Header.Description>
         <Card.Header.Actions>
           <EditCardAction title="Alterar senha" onClick={onChangePassword} />

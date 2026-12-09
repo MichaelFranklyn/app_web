@@ -17,7 +17,12 @@ import {
   QuantityUnit,
   RowProblem,
 } from "./interface";
-import { chunkByOrder, mergeResults } from "./utils";
+import {
+  chunkByOrder,
+  HISTORY_BATCHES_ANCHOR,
+  ImportStoppedError,
+  mergeResults,
+} from "./utils";
 
 interface RunInput {
   rows: HistoryRowInput[];
@@ -63,8 +68,7 @@ export function useHistoryRun() {
     // Os pedaços da mesma planilha formam UM lote: o servidor devolve o id no
     // primeiro e ele vai junto nos seguintes, para desfazer tudo de uma vez.
     let batchId: string | null = null;
-    setProgress({ done: 0, total: chunks.length });
-    for (const [index, chunk] of chunks.entries()) {
+    const runChunk = async (chunk: HistoryRowInput[]) => {
       const res = await mutate({
         variables: {
           input: {
@@ -84,8 +88,24 @@ export function useHistoryRun() {
           payload?.message ?? "Não foi possível importar o histórico."
         );
       }
-      batchId ??= payload.data.batchId ?? null;
-      results.push(payload.data);
+      return payload.data;
+    };
+    setProgress({ done: 0, total: chunks.length });
+    for (const [index, chunk] of chunks.entries()) {
+      try {
+        const data = await runChunk(chunk);
+        batchId ??= data.batchId ?? null;
+        results.push(data);
+      } catch (error) {
+        if (dryRun) throw error;
+        // Cada parte grava inteira ou nada: as anteriores a esta já entraram.
+        throw new ImportStoppedError(
+          error instanceof Error ? error.message : "",
+          results.length,
+          chunks.length,
+          mergeResults(results).ordersCreated
+        );
+      }
       setProgress({ done: index + 1, total: chunks.length });
     }
     return { ...mergeResults(results), batchId };
@@ -105,17 +125,25 @@ export function useHistoryRun() {
       async () => {
         try {
           return await run(input, false);
+        } catch (error) {
+          if (!(error instanceof ImportStoppedError) || !error.isPartial)
+            throw error;
+          // Parada no meio, o lote aparece em "Importações feitas" já com o
+          // Desfazer: a tela vai até ele, que é onde a mensagem manda ir.
+          await client
+            .refetchQueries({ include: [HISTORY_IMPORT_BATCHES_QUERY] })
+            .catch(() => undefined);
+          document
+            .getElementById(HISTORY_BATCHES_ANCHOR)
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+          throw error;
         } finally {
-          // Inteira ou parada no meio, o lote aparece em "Importações feitas"
-          // já com o Desfazer.
           void client.refetchQueries({
             include: [HISTORY_IMPORT_BATCHES_QUERY],
           });
         }
       },
       {
-        errorMessage:
-          'A importação parou no meio. O que já entrou ficou gravado: desfaça-a em "Importações feitas", abaixo, antes de tentar de novo.',
         successMessage: (result) =>
           `${plural(result.ordersCreated, "pedido importado", "pedidos importados")}.`,
         onSuccess: setImported,

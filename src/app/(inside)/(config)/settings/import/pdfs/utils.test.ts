@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { PdfImportBatch, PdfImportFile } from "./interface";
+import { PdfImportBatch, PdfImportFile, PdfOrderItem } from "./interface";
 import { HistoryResult } from "../interface";
 import {
   batchBadge,
@@ -565,7 +565,10 @@ describe("fileAmounts", () => {
     unitPrice,
     ipiRate,
   });
-  const withTotals = (totals: object, items = [item("10", "157.80")]) => {
+  const withTotals = (
+    totals: object,
+    items: PdfOrderItem[] = [item("10", "157.80")]
+  ) => {
     const base = file();
     return file({
       items,
@@ -632,6 +635,22 @@ describe("fileAmounts", () => {
 
   it("subtotal zerado é a coluna do lado, não o dos produtos", () => {
     expect(fileAmounts(withTotals({ items: "0.00" }))?.printedItems).toBeNull();
+  });
+
+  it("sem ST no rodapé, a ST que a leitura achou por item entra no total", () => {
+    // Pedido do Aldener: 60 × 3,97 com ST de 30,986% → 73,81.
+    const amounts = fileAmounts(
+      withTotals({}, [{ ...item("60", "3.97"), stRate: "30.986" }])
+    );
+    expect(amounts?.st).toBeCloseTo(73.81, 2);
+    expect(amounts?.total).toBeCloseTo(238.2 + 73.81, 2);
+  });
+
+  it("a ST impressa no rodapé vale mais que a dos itens", () => {
+    const amounts = fileAmounts(
+      withTotals({ st: "70.00" }, [{ ...item("60", "3.97"), stRate: "30.986" }])
+    );
+    expect(amounts?.st).toBe(70);
   });
 
   it("sem rodapé e sem alíquota, o total é só a soma dos itens", () => {
@@ -794,6 +813,13 @@ describe("fileReadingSigns", () => {
     const blank = file({ header: { ...file().header!, orderNumber: null } });
     for (const status of ["PENDING", "FAILED", "IMPORTED"] as const)
       expect(fileReadingSigns({ ...blank, status }, today)).toEqual([]);
+  });
+
+  it("leitura conferida pela pessoa não tem sinal, mesmo com o que parecia errado", () => {
+    const f = file({
+      header: { ...file().header!, orderNumber: null, readingConfirmed: true },
+    });
+    expect(fileReadingSigns(f, today)).toEqual([]);
   });
 
   it("pedido sem número", () => {

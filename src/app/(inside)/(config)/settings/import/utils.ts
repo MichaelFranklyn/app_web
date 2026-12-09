@@ -265,3 +265,46 @@ export const mergeResults = (results: HistoryResult[]): HistoryResult => {
 /** Quanto os pedidos deixam de somar com os produtos fora do catálogo. */
 export const missingProductsAmount = (result: HistoryResult): number =>
   result.missingProducts.reduce((sum, p) => sum + Number(p.amount), 0);
+
+/** O id do card "Importações feitas", para levar a pessoa até ele. */
+export const HISTORY_BATCHES_ANCHOR = "importacoes-feitas";
+
+/**
+ * A importação de verdade que falhou. A mensagem diz se nada foi gravado (só
+ * o motivo) ou, parada no meio, quantos pedidos já entraram e onde desfazer.
+ */
+export class ImportStoppedError extends Error {
+  readonly isPartial: boolean;
+
+  constructor(
+    reason: string,
+    savedChunks: number,
+    totalChunks: number,
+    ordersCreated: number
+  ) {
+    super(
+      importStoppedMessage(reason, savedChunks, totalChunks, ordersCreated)
+    );
+    this.name = "ImportStoppedError";
+    this.isPartial = savedChunks > 0;
+  }
+}
+
+export function importStoppedMessage(
+  reason: string,
+  savedChunks: number,
+  totalChunks: number,
+  ordersCreated: number
+): string {
+  const why =
+    reason.trim().replace(/\.$/, "") || "não foi possível importar o histórico";
+  if (savedChunks === 0)
+    return `A importação não foi feita e nada foi gravado: ${why}.`;
+  return (
+    `A importação parou na parte ${savedChunks + 1} de ${totalChunks}: ${why}. ` +
+    `${plural(ordersCreated, "pedido já entrou", "pedidos já entraram")} e ` +
+    `${ordersCreated === 1 ? "está" : "estão"} no lote mais recente de ` +
+    `"Importações feitas", no fim desta página. Desfaça esse lote lá antes ` +
+    `de tentar de novo, para não duplicar pedidos.`
+  );
+}

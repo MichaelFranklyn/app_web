@@ -19,6 +19,7 @@ import {
   PdfFileOverride,
   PdfImportBatch,
   PdfImportFile,
+  PdfOrderItem,
   PdfRowsBuild,
 } from "./interface";
 
@@ -573,18 +574,32 @@ const money = (text: string | null | undefined): number | null => {
  * resposta (o PDF diz que não tem IPI), não falta dela. Nulo quando nenhum
  * item trouxe alíquota: aí vale o IPI do rodapé.
  */
-export function fileItemsIpi(file: PdfImportFile): number | null {
-  let ipi = 0;
+/** Σ de um imposto pela alíquota de cada item (arredondado por item, como a
+ * nota); nulo quando nenhum item trouxe a alíquota. */
+function fileItemsTax(
+  file: PdfImportFile,
+  rateOf: (item: PdfOrderItem) => number | null
+): number | null {
+  let tax = 0;
   let hasRate = false;
   for (const item of file.items ?? []) {
-    const rate = money(item.ipiRate);
+    const rate = rateOf(item);
     const qty = Number(item.quantity);
     const price = money(item.unitPrice);
     if (rate == null || price == null || !isFinite(qty)) continue;
     hasRate = true;
-    ipi += Math.round(qty * price * rate) / 100;
+    tax += Math.round(qty * price * rate) / 100;
   }
-  return hasRate ? ipi : null;
+  return hasRate ? tax : null;
+}
+
+export function fileItemsIpi(file: PdfImportFile): number | null {
+  return fileItemsTax(file, (item) => money(item.ipiRate));
+}
+
+/** A ST que a leitura achou por item (preço com impostos do PDF). */
+export function fileItemsSt(file: PdfImportFile): number | null {
+  return fileItemsTax(file, (item) => money(item.stRate));
 }
 
 /**
@@ -598,7 +613,7 @@ export function fileAmounts(file: PdfImportFile): PdfFileAmounts | null {
   if (!read) return null;
   const totals = file.header?.totals;
   const ipi = fileItemsIpi(file) ?? money(totals?.ipi) ?? 0;
-  const st = money(totals?.st) ?? 0;
+  const st = money(totals?.st) ?? fileItemsSt(file) ?? 0;
   const printedTotal = money(totals?.total);
   // Subtotal zerado é a coluna do lado (IPI/ST na linha "Subtotal: 0,00 0,00
   // 4.067,64"), não o dos produtos — o back já descarta; aqui vale para os lidos antes.
@@ -653,6 +668,8 @@ export function filePriceTaxesNote(file: PdfImportFile): string | null {
 export function fileReadingSigns(file: PdfImportFile, today: string): string[] {
   if (file.status !== "READ" || !file.header) return [];
   const header = file.header;
+  // Conferida pela pessoa: o que parecia errado ela já viu e disse que está certo.
+  if (header.readingConfirmed) return [];
   const signs: string[] = [];
   if (!header.orderNumber) signs.push("não achamos o número do pedido");
   if (header.orderDate === today)

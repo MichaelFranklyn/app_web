@@ -13,3 +13,7 @@ export interface PdfPaymentTermNode {
   id: string;
   name: string;
 }
+
+export interface ConfirmPdfReadingData {
+  confirmOrderPdfImportReading: { status: boolean; message: string } | null;
+}

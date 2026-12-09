@@ -27,3 +27,16 @@ export const PDF_FACTORY_PAYMENT_TERMS_QUERY = gql`
     }
   }
 `;
+
+/**
+ * "Está certo": a leitura do PDF fica conferida e a fábrica aprende onde
+ * ficam os campos lidos que ainda não tinham lugar aprendido.
+ */
+export const CONFIRM_ORDER_PDF_IMPORT_READING_MUTATION = gql`
+  mutation ConfirmOrderPdfImportReading($batchId: UUID!, $fileId: UUID!) {
+    confirmOrderPdfImportReading(batchId: $batchId, fileId: $fileId) {
+      status
+      message
+    }
+  }
+`;
