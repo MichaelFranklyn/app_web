@@ -9,6 +9,7 @@ import {
   canSaveTemplate,
   hasConfiguredTaxes,
   OFF_LAYOUT_REASON,
+  repairTierConflicts,
   tierConflicts,
 } from "./build";
 
@@ -374,5 +375,88 @@ describe("canSaveTemplate / canImport / hasConfiguredTaxes", () => {
         makeArgs({ taxColumns: [{ id: "x", columnIndex: 8, taxName: "  " }] })
       )
     ).toBe(false);
+  });
+});
+
+describe("repairTierConflicts", () => {
+  // Cabeçalho da tabela da Delta (colunas 8..16 são os preços).
+  const HEADERS = [
+    ...Array.from({ length: 8 }, (_, i) => `c${i}`),
+    "BRONZE FOB",
+    "SILVER FOB",
+    "GOLD FOB",
+    "ATACADOS FOB",
+    "BRONZE CIF",
+    "SILVER CIF",
+    "GOLD CIF",
+    "ATACADOS CIF",
+    "PLATINUM",
+  ];
+  const t = (id: string, columnIndex: number, tierName: string) => ({
+    id,
+    columnIndex,
+    tierName,
+  });
+
+  it("sem conflito devolve os níveis como estão (nomes personalizados ficam)", () => {
+    const tiers = [t("a", 8, "Diamante"), t("b", 9, "Ouro")];
+    const result = repairTierConflicts(tiers, HEADERS);
+    expect(result.tiers).toBe(tiers);
+    expect(result.repairedCount).toBe(0);
+  });
+
+  it("conserta o modelo embaralhado da Delta: uma coluna, um nível", () => {
+    const garbled = [
+      t("t1", 8, "BRONZE FOB"),
+      t("t2", 9, "SILVER FOB"),
+      t("t3", 11, "ATACADOS FOB"),
+      t("t4", 10, "BRONZE CIF"),
+      t("t5", 9, "GOLD CIF"),
+      t("t6", 8, "GOLD CIF"),
+      t("t7", 15, "ATACADOS CIF"),
+      t("t8", 14, "GOLD CIF"),
+      t("t9", 13, "SILVER CIF"),
+      t("t10", 12, "BRONZE CIF"),
+      t("t11", 16, "PLATINUM"),
+    ];
+    const { tiers, repairedCount } = repairTierConflicts(garbled, HEADERS);
+
+    expect(tiers.map((x) => [x.columnIndex, x.tierName])).toEqual([
+      [8, "BRONZE FOB"],
+      [9, "SILVER FOB"],
+      [11, "ATACADOS FOB"],
+      [10, "GOLD FOB"],
+      [15, "ATACADOS CIF"],
+      [14, "GOLD CIF"],
+      [13, "SILVER CIF"],
+      [12, "BRONZE CIF"],
+      [16, "PLATINUM"],
+    ]);
+    // GOLD FOB renomeado + as duas linhas repetidas descartadas.
+    expect(repairedCount).toBe(3);
+    expect(tierConflicts(tiers).duplicateNames.size).toBe(0);
+    expect(tierConflicts(tiers).duplicateColumns.size).toBe(0);
+  });
+
+  it("descarta o nível repetido quando o cabeçalho está vazio ou já usado", () => {
+    const tiers = [t("a", 8, "Varejo"), t("b", 20, "Varejo")];
+    const { tiers: fixed, repairedCount } = repairTierConflicts(tiers, HEADERS);
+    expect(fixed).toEqual([t("a", 8, "Varejo")]);
+    expect(repairedCount).toBe(1);
+  });
+
+  it("mantém rascunhos sem coluna e níveis fora do conflito", () => {
+    const tiers = [
+      { id: "d", columnIndex: null, tierName: "" },
+      t("a", 12, "Especial"),
+      t("b", 8, "X"),
+      t("c", 8, "Y"),
+    ];
+    const { tiers: fixed } = repairTierConflicts(tiers, HEADERS);
+    expect(fixed).toEqual([
+      { id: "d", columnIndex: null, tierName: "" },
+      t("a", 12, "Especial"),
+      t("b", 8, "X"),
+    ]);
   });
 });

@@ -27,7 +27,12 @@ import {
   isMappingComplete,
 } from "../../../_shared/productImportMapping";
 import { useCompanyFactoryNode } from "../../../../../_shared/orderItemCatalog";
-import { buildImportInput, canImport, PRICE_REQUIRED_FIELDS } from "./build";
+import {
+  buildImportInput,
+  canImport,
+  PRICE_REQUIRED_FIELDS,
+  repairTierConflicts,
+} from "./build";
 import {
   EXTRACT_PRICE_LIST_FILE_MUTATION,
   PRICE_LIST_IMPORT_QUERY,
@@ -121,6 +126,8 @@ export function useImportPriceListWizard({
   }>(EXTRACT_PRICE_LIST_FILE_MUTATION);
 
   const [templateApplied, setTemplateApplied] = useState(false);
+  // Níveis do modelo salvo que vieram repetidos e foram consertados ao aplicar.
+  const [repairedTierCount, setRepairedTierCount] = useState(0);
   const { execute, isLoading } = useAsyncAction();
   const invalidateClient = useInvalidateQueriesClient();
 
@@ -279,6 +286,7 @@ export function useImportPriceListWizard({
     setStep(0);
     setFile([]);
     setTemplateApplied(false);
+    setRepairedTierCount(0);
     setWorkbook(null);
     setSheetName(null);
     resetMapping();
@@ -313,19 +321,31 @@ export function useImportPriceListWizard({
   };
 
   // Aplica o mapeamento salvo no modelo da fábrica (em vez dos palpites).
-  const applyTemplateConfig = (cfg: PriceListTemplateConfig) => {
-    setHeaderIndex(cfg.headerIndex ?? 0);
-    applyMappingConfig(cfg);
+  // Modelos salvos antes da trava de repetidos podem trazer nível em dobro:
+  // conserta pelos cabeçalhos da grade para não reproduzir o erro.
+  const applyTemplateConfig = (
+    cfg: PriceListTemplateConfig,
+    source: SheetMatrix
+  ) => {
+    const headerIndex = cfg.headerIndex ?? 0;
+    const { tiers, repairedCount } = repairTierConflicts(
+      cfg.tierColumns ?? [],
+      splitAt(source, headerIndex).headers
+    );
+    setHeaderIndex(headerIndex);
+    applyMappingConfig({ ...cfg, tierColumns: tiers });
+    setRepairedTierCount(repairedCount);
   };
 
   // Após carregar a grade: se a fábrica tem modelo salvo, aplica-o; senão adivinha.
   const applyGrid = (rows: SheetMatrix) => {
     if (activeTemplate && isPriceListConfig(activeTemplate.config)) {
-      applyTemplateConfig(activeTemplate.config);
+      applyTemplateConfig(activeTemplate.config, rows);
       setTemplateApplied(true);
     } else {
       applySheet(rows);
       setTemplateApplied(false);
+      setRepairedTierCount(0);
     }
   };
 
@@ -565,6 +585,7 @@ export function useImportPriceListWizard({
           mode,
           tierColumns,
           setTierColumns,
+          repairedTierCount,
           pricesPerUnit,
           setPricesPerUnit,
           previewRows,

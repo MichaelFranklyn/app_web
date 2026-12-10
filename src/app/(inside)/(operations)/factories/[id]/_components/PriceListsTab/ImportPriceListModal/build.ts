@@ -84,6 +84,62 @@ const hasTierConflicts = (tierColumns: TierColumn[]): boolean => {
   return duplicateNames.size > 0 || duplicateColumns.size > 0;
 };
 
+const normalizeName = (name: string) => name.trim().toLowerCase();
+
+/**
+ * Conserta os níveis de um modelo salvo antes da trava de repetidos (nome ou
+ * coluna em dobro). Sem conflito, devolve como está — nomes personalizados
+ * ("PREÇO A" → "Diamante") ficam intactos. Com conflito, cada coluna fica com
+ * um nível só, de preferência o que já tem o nome do cabeçalho; nome repetido
+ * vira o cabeçalho da sua coluna, e o nível sai se a coluna já tem dono.
+ */
+export const repairTierConflicts = (
+  tierColumns: TierColumn[],
+  headers: string[]
+): { tiers: TierColumn[]; repairedCount: number } => {
+  const { duplicateNames, duplicateColumns } = tierConflicts(tierColumns);
+  const conflicting = new Set([...duplicateNames, ...duplicateColumns]);
+  if (conflicting.size === 0) return { tiers: tierColumns, repairedCount: 0 };
+
+  const headerOf = (t: TierColumn) =>
+    String(headers[t.columnIndex as number] ?? "").trim();
+  const usedColumns = new Set<number>();
+  const usedNames = new Set<string>();
+  const kept = new Map<string, TierColumn>();
+  const claim = (t: TierColumn) => {
+    kept.set(t.id, t);
+    if (t.columnIndex !== null) usedColumns.add(t.columnIndex);
+    if (t.tierName.trim()) usedNames.add(normalizeName(t.tierName));
+  };
+
+  // 1º: os sem conflito e os em conflito cujo nome bate com o cabeçalho.
+  for (const t of tierColumns) {
+    const matchesHeader =
+      normalizeName(t.tierName) === normalizeName(headerOf(t));
+    if (!conflicting.has(t.id)) claim(t);
+    else if (
+      matchesHeader &&
+      !usedColumns.has(t.columnIndex as number) &&
+      !usedNames.has(normalizeName(t.tierName))
+    )
+      claim(t);
+  }
+
+  // 2º: o resto, se a coluna está livre, fica com o próprio nome; se o nome
+  // já tem dono, ganha o do cabeçalho (ou sai, sem cabeçalho livre).
+  for (const t of tierColumns) {
+    if (kept.has(t.id) || usedColumns.has(t.columnIndex as number)) continue;
+    const header = headerOf(t);
+    if (!usedNames.has(normalizeName(t.tierName))) claim(t);
+    else if (header && !usedNames.has(normalizeName(header)))
+      claim({ ...t, tierName: header });
+  }
+
+  const tiers = tierColumns.flatMap((t) => kept.get(t.id) ?? []);
+  const repairedCount = tierColumns.filter((t) => kept.get(t.id) !== t).length;
+  return { tiers, repairedCount };
+};
+
 /** Pré-condições para habilitar a importação. */
 export const canImport = (args: BuildArgs): boolean =>
   (args.addToPriceListId
