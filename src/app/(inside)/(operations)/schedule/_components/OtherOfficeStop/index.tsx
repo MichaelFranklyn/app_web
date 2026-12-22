@@ -134,60 +134,87 @@ export function OtherOfficeStopCard({
                   {clientName}
                 </Title>
               </TextButton>
-              {place && (
-                <Title
-                  variant={isCompact ? "micro" : "body-xs"}
-                  color="muted"
-                  className={cn(
-                    "mt-2 block truncate",
-                    isCompact &&
-                      "group-focus-within/card:break-words group-focus-within/card:whitespace-normal group-hover/card:break-words group-hover/card:whitespace-normal"
-                  )}
-                  title={place}
-                >
-                  {place}
-                </Title>
-              )}
-              <Title
-                variant="micro"
-                color="muted"
-                className="mt-2 block break-words"
-                title={`Pedido e estoque desta parada: entre no ${officeName}.`}
+              {/* Como na parada daqui: na rota do dia, onde e de quem numa
+                linha só, com "Não estava" ao lado; na semana, empilhado. */}
+              <div
+                className={cn(
+                  "mt-2 flex",
+                  isCompact
+                    ? "flex-col gap-2"
+                    : "flex-wrap items-end justify-between gap-x-16 gap-y-8"
+                )}
               >
-                {[!isCompact && stop.factoryName, officeName]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </Title>
-              {isRemote && (
-                <div className="mt-6 flex flex-wrap gap-4">
-                  <Badge.ContactType contactType={stop.contactType} />
-                </div>
-              )}
-              {!isPending && (
-                <div className="mt-6 flex flex-wrap gap-4">
-                  <Badge.Root
-                    color={VISIT_STATUS_COLOR[stop.status]}
-                    appearance="tinted"
+                <div
+                  className={cn(
+                    "flex min-w-0",
+                    isCompact
+                      ? "flex-col gap-2"
+                      : "grow basis-240 flex-wrap items-center gap-x-12 gap-y-4"
+                  )}
+                >
+                  {place && (
+                    <Title
+                      variant={isCompact ? "micro" : "body-xs"}
+                      color="muted"
+                      className={cn(
+                        "block max-w-full truncate",
+                        isCompact &&
+                          "group-focus-within/card:break-words group-focus-within/card:whitespace-normal group-hover/card:break-words group-hover/card:whitespace-normal"
+                      )}
+                      title={place}
+                    >
+                      {place}
+                    </Title>
+                  )}
+                  <Title
+                    variant={isCompact ? "micro" : "body-xs"}
+                    color="muted"
+                    className="block break-words"
+                    title={`Pedido e estoque desta parada: entre no ${officeName}.`}
                   >
-                    <Badge.Text>{VISIT_STATUS_LABEL[stop.status]}</Badge.Text>
-                  </Badge.Root>
+                    {[!isCompact && stop.factoryName, officeName]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </Title>
+                  {(isRemote || !isPending) && (
+                    <div
+                      className={cn(
+                        "flex flex-wrap gap-4",
+                        isCompact && "mt-4"
+                      )}
+                    >
+                      {isRemote && (
+                        <Badge.ContactType contactType={stop.contactType} />
+                      )}
+                      {!isPending && (
+                        <Badge.Root
+                          color={VISIT_STATUS_COLOR[stop.status]}
+                          appearance="tinted"
+                        >
+                          <Badge.Text>
+                            {VISIT_STATUS_LABEL[stop.status]}
+                          </Badge.Text>
+                        </Badge.Root>
+                      )}
+                    </div>
+                  )}
                 </div>
-              )}
-              {!isCompact && isPending && !isRemote && (
-                <div className="mt-8" onClick={stopClick} onKeyDown={stopClick}>
-                  <Button.Root
-                    type="button"
-                    appearance="outline"
-                    color="neutral"
-                    size="sm"
-                    disabled={isSaving}
-                    label={`Marcar que ${clientName} não estava`}
-                    onClick={() => void markAbsent()}
-                  >
-                    <Button.Title>Não estava</Button.Title>
-                  </Button.Root>
-                </div>
-              )}
+                {!isCompact && isPending && !isRemote && (
+                  <div onClick={stopClick} onKeyDown={stopClick}>
+                    <Button.Root
+                      type="button"
+                      appearance="outline"
+                      color="neutral"
+                      size="sm"
+                      disabled={isSaving}
+                      label={`Marcar que ${clientName} não estava`}
+                      onClick={() => void markAbsent()}
+                    >
+                      <Button.Title>Não estava</Button.Title>
+                    </Button.Root>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </Card.Body>

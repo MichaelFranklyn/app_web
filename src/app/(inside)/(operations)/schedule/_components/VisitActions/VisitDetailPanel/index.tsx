@@ -217,6 +217,7 @@ export function VisitDetailPanel({
               Como falar
             </Title>
             <ContactLinks
+              showDetails
               contact={client?.primaryContact ?? null}
               clientName={clientName}
               clientId={client?.id ?? null}

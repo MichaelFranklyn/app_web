@@ -183,6 +183,84 @@ export function VisitCard({
   // responder a mesma coisa: no lugar dela vai o número da parada.
   const showNumber = !isCompact && stopNumber != null && quickAnswer;
 
+  // As etiquetas são as mesmas nas duas densidades; muda onde elas entram.
+  const tags = (
+    <>
+      {/* A borda já separa visita de ligação; o selo fica só na
+                ligação, que é a exceção. */}
+      {isRemote && <Badge.ContactType contactType={item.contactType} />}
+      {!isCompact && (
+        <>
+          <Badge.FixedVisit fixedScheduleId={item.fixedScheduleId} />
+          <Badge.Trip tripId={item.tripId} />
+          {/* A parada continua de pé — negativar não desmarca o que
+                    já estava agendado —, mas quem vai precisa saber que esta
+                    fábrica não fecha pedido. */}
+          <NegativeTag
+            isNegative={Boolean(item.clientFactoryLink?.isNegative)}
+            negativeSince={null}
+            negativeReason={item.clientFactoryLink?.negativeReason ?? null}
+            activeLabel={null}
+          />
+        </>
+      )}
+      {/* A urgência OU a situação entra junto das etiquetas, nas duas
+                densidades — a faixa à parte, com divisor, dobrava a altura do
+                cartão da rota do dia (pedido de 23/11/2026: o cartão do dia
+                parecido com o da semana). */}
+      {showStatusBadge ? (
+        <Badge.Root
+          color={VISIT_STATUS_COLOR[status]}
+          appearance="tinted"
+          title={isAwaitingSignal ? AWAITING_SIGNAL_HINT : undefined}
+        >
+          {isAwaitingSignal && !isCompact && (
+            <Badge.Icon>
+              <CloudUpload />
+            </Badge.Icon>
+          )}
+          <Badge.Text>
+            {VISIT_STATUS_LABEL[status]}
+            {isAwaitingSignal
+              ? isCompact
+                ? " · sem sinal"
+                : " · aguardando sinal"
+              : ""}
+          </Badge.Text>
+        </Badge.Root>
+      ) : (
+        showPriority &&
+        priority && (
+          <FactoryScoreHint chips={scoreChips} title={hintTitle}>
+            <Badge.Root
+              color={priority.tone}
+              appearance="tinted"
+              title={
+                scoreChips.length
+                  ? undefined
+                  : `${priority.label} · score ${formatScore(scoreValue)}`
+              }
+              className={cn(scoreChips.length > 0 && "cursor-help")}
+            >
+              <Badge.Dot />
+              <Badge.Text>{priority.label}</Badge.Text>
+            </Badge.Root>
+          </FactoryScoreHint>
+        )
+      )}
+    </>
+  );
+  // O número da parada já está no círculo quando há "Visitei". O horário vem
+  // antes do deslocamento, e este com nome: é o tempo ATÉ a parada, não a
+  // duração dela.
+  const timeLine = [
+    showNumber ? null : `#${item.plannedOrder}`,
+    formatVisitSlot(item).replace(/^ · /, "") || null,
+    formatTravelToStop(item.estimatedTravelMin) || null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <>
       {overlays}
@@ -295,179 +373,122 @@ export function VisitCard({
               )}
             </div>
             <div
-              className="-mr-4 shrink-0"
+              className={cn(
+                "-mr-4 shrink-0",
+                // O botão do menu é mais alto que o nome: sem a margem
+                // negativa ele abria um vão entre o nome e a linha de baixo.
+                !isCompact && "relative z-(--z-raised) -mt-4 -mb-12"
+              )}
               onClick={(e) => e.stopPropagation()}
             >
               {menu}
             </div>
           </div>
 
-          <div className={cn("mt-4 flex flex-col gap-6", UNDER_NAME)}>
-            <Title
-              variant={isCompact ? "micro" : "body-xs"}
-              color="muted"
-              className={cn(
-                "block truncate",
-                isCompact &&
-                  "group-focus-within/card:break-words group-focus-within/card:whitespace-normal group-hover/card:break-words group-hover/card:whitespace-normal"
-              )}
-              title={subtitle}
-            >
-              {subtitle}
-            </Title>
-            {/* Sem endereço, a linha diz isso em vez de sumir: é a pista de
-              que o cadastro precisa ser completado antes de sair. */}
-            {!isCompact && (
-              <Title
-                variant="body-xs"
-                color="muted"
-                className="block truncate"
-                title={place || "Sem endereço"}
-              >
-                {place || "Sem endereço"}
-              </Title>
-            )}
-            {/* O tipo, de onde vem e QUANDO acontece. O horário vem antes do
-              deslocamento de propósito: o número solto de minutos era lido
-              como "visita de 7 minutos", o contrário do que ele significa. */}
-            <div className={TAGS_ROW}>
-              {/* A borda já separa visita de ligação; o selo fica só na
-                ligação, que é a exceção. */}
-              {isRemote && <Badge.ContactType contactType={item.contactType} />}
-              {!isCompact && (
-                <>
-                  <Badge.FixedVisit fixedScheduleId={item.fixedScheduleId} />
-                  <Badge.Trip tripId={item.tripId} />
-                  {/* A parada continua de pé — negativar não desmarca o que
-                    já estava agendado —, mas quem vai precisa saber que esta
-                    fábrica não fecha pedido. */}
-                  <NegativeTag
-                    isNegative={Boolean(item.clientFactoryLink?.isNegative)}
-                    negativeSince={null}
-                    negativeReason={
-                      item.clientFactoryLink?.negativeReason ?? null
-                    }
-                    activeLabel={null}
-                  />
-                </>
-              )}
-              {/* A urgência OU a situação entra junto das etiquetas, nas duas
-                densidades — a faixa à parte, com divisor, dobrava a altura do
-                cartão da rota do dia (pedido de 23/11/2026: o cartão do dia
-                parecido com o da semana). */}
-              {showStatusBadge ? (
-                <Badge.Root
-                  color={VISIT_STATUS_COLOR[status]}
-                  appearance="tinted"
-                  title={isAwaitingSignal ? AWAITING_SIGNAL_HINT : undefined}
-                >
-                  {isAwaitingSignal && !isCompact && (
-                    <Badge.Icon>
-                      <CloudUpload />
-                    </Badge.Icon>
-                  )}
-                  <Badge.Text>
-                    {VISIT_STATUS_LABEL[status]}
-                    {isAwaitingSignal
-                      ? isCompact
-                        ? " · sem sinal"
-                        : " · aguardando sinal"
-                      : ""}
-                  </Badge.Text>
-                </Badge.Root>
-              ) : (
-                showPriority &&
-                priority && (
-                  <FactoryScoreHint chips={scoreChips} title={hintTitle}>
-                    <Badge.Root
-                      color={priority.tone}
-                      appearance="tinted"
-                      title={
-                        scoreChips.length
-                          ? undefined
-                          : `${priority.label} · score ${formatScore(scoreValue)}`
-                      }
-                      className={cn(scoreChips.length > 0 && "cursor-help")}
-                    >
-                      <Badge.Dot />
-                      <Badge.Text>{priority.label}</Badge.Text>
-                    </Badge.Root>
-                  </FactoryScoreHint>
-                )
-              )}
-            </div>
-            {/* O número da parada já está no círculo: aqui ficam horário e
-              deslocamento — este com nome, porque é o tempo ATÉ a parada, não
-              a duração dela. Vazia, a linha some. */}
-            {!isCompact && (
+          {isCompact ? (
+            <div className={cn("mt-4 flex flex-col gap-6", UNDER_NAME)}>
               <Title
                 variant="micro"
                 color="muted"
-                className="block empty:hidden"
+                className="block truncate group-focus-within/card:break-words group-focus-within/card:whitespace-normal group-hover/card:break-words group-hover/card:whitespace-normal"
+                title={subtitle}
               >
-                {[
-                  showNumber ? null : `#${item.plannedOrder}`,
-                  formatVisitSlot(item).replace(/^ · /, "") || null,
-                  formatTravelToStop(item.estimatedTravelMin) || null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
+                {subtitle}
               </Title>
-            )}
-            {/* "Dá pedido nesse cliente hoje?" — a pergunta que o vendedor só
-              conseguia fazer no balcão, tarde. */}
-            {!isCompact && <ViabilityNote viability={item.viability} />}
-          </div>
-
-          {/* Ligar/WhatsApp direto do card: o contato remoto só é executável se o
-            vendedor tiver o número à mão. Some quando já foi concluído. */}
-          {isRemote && !isCompleted && !isCompact && (
-            <div
-              className="mt-8"
-              onClick={(e) => e.stopPropagation()}
-              onKeyDown={(e) => e.stopPropagation()}
-            >
-              <ContactLinks
-                contact={client?.primaryContact ?? null}
-                clientName={clientName}
-                clientId={client?.id ?? null}
-              />
+              <div className={TAGS_ROW}>{tags}</div>
             </div>
-          )}
-
-          {/* Responder em um toque: o alvo grande é para quem está na rua, com
-            o celular numa mão. "Visitei" já oferece pedido/estoque em seguida;
-            "Não deu" pergunta o motivo numa tela só. */}
-          {showQuickAnswer && (
-            <div
-              className="mt-8 grid grid-cols-2 gap-8"
-              onClick={(e) => e.stopPropagation()}
-              onKeyDown={(e) => e.stopPropagation()}
-            >
-              <Button.Root
-                type="button"
-                appearance="solid"
-                color="amber"
-                size="sm"
-                fullWidth
-                loading={isToggling}
-                onClick={() => toggleCompleted(true)}
-              >
-                <Button.Icon icon={Check} />
-                <Button.Title>{isRemote ? "Liguei" : "Visitei"}</Button.Title>
-              </Button.Root>
-              <Button.Root
-                type="button"
-                appearance="outline"
-                color="neutral"
-                size="sm"
-                fullWidth
-                disabled={isToggling}
-                onClick={openMissed}
-              >
-                <Button.Icon icon={X} />
-                <Button.Title>Não deu</Button.Title>
-              </Button.Root>
+          ) : (
+            <div className={cn("-mt-4 flex flex-col gap-4", UNDER_NAME)}>
+              {/* Duas linhas curtas (de quem/onde e quando/estado), com as ações
+                ao lado da segunda: uma informação por linha deixava a parada
+                com quase 180px de altura. Onde não cabe, quebra sozinho. */}
+              <div className="flex flex-wrap gap-x-12 pr-32">
+                <Title
+                  variant="body-xs"
+                  color="muted"
+                  className="block max-w-full truncate"
+                  title={subtitle}
+                >
+                  {subtitle}
+                </Title>
+                {/* Sem endereço, a linha diz isso em vez de sumir: é a
+                      pista de que o cadastro precisa ser completado antes de
+                      sair. */}
+                <Title
+                  variant="body-xs"
+                  color="muted"
+                  className="block max-w-full truncate"
+                  title={place || "Sem endereço"}
+                >
+                  {place || "Sem endereço"}
+                </Title>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-x-16 gap-y-8">
+                <div className={TAGS_ROW}>
+                  {timeLine && (
+                    <Title variant="body-xs" className="block">
+                      {timeLine}
+                    </Title>
+                  )}
+                  {tags}
+                </div>
+                {/* Ligar/WhatsApp direto do card: o contato remoto só é
+                  executável se o vendedor tiver o número à mão. Some quando já
+                  foi concluído. */}
+                {isRemote && !isCompleted && (
+                  <div
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
+                    <ContactLinks
+                      contact={client?.primaryContact ?? null}
+                      clientName={clientName}
+                      clientId={client?.id ?? null}
+                    />
+                  </div>
+                )}
+                {/* Responder em um toque: no celular os dois botões tomam a
+                  largura (alvo grande para quem está na rua); no desktop ficam
+                  ao lado das informações. "Visitei" já oferece pedido/estoque
+                  em seguida; "Não deu" pergunta o motivo numa tela só. */}
+                {showQuickAnswer && (
+                  <div
+                    className="desktop:w-auto grid w-full grid-cols-2 gap-8"
+                    onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  >
+                    <Button.Root
+                      type="button"
+                      appearance="solid"
+                      color="amber"
+                      size="sm"
+                      fullWidth
+                      loading={isToggling}
+                      onClick={() => toggleCompleted(true)}
+                    >
+                      <Button.Icon icon={Check} />
+                      <Button.Title>
+                        {isRemote ? "Liguei" : "Visitei"}
+                      </Button.Title>
+                    </Button.Root>
+                    <Button.Root
+                      type="button"
+                      appearance="outline"
+                      color="neutral"
+                      size="sm"
+                      fullWidth
+                      disabled={isToggling}
+                      onClick={openMissed}
+                    >
+                      <Button.Icon icon={X} />
+                      <Button.Title>Não deu</Button.Title>
+                    </Button.Root>
+                  </div>
+                )}
+              </div>
+              {/* "Dá pedido nesse cliente hoje?" — a pergunta que o vendedor só
+                conseguia fazer no balcão, tarde. */}
+              <ViabilityNote viability={item.viability} />
             </div>
           )}
         </Card.Body>

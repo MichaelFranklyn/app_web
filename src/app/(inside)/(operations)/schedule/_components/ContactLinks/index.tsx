@@ -20,6 +20,8 @@ interface Props {
    * falta telefone. Sem ele, o card só avisa que não há número.
    */
   clientId?: string | null;
+  /** Nome e telefone por extenso. O card da rota mostra só os botões. */
+  showDetails?: boolean;
 }
 
 /**
@@ -35,7 +37,12 @@ interface Props {
  * cliente, sem sair da rotina. Ao salvar, as telas abertas se recarregam e o
  * card passa a mostrar "Ligar"/"WhatsApp".
  */
-export function ContactLinks({ contact, clientName, clientId }: Props) {
+export function ContactLinks({
+  contact,
+  clientName,
+  clientId,
+  showDetails = false,
+}: Props) {
   const apollo = useApolloClient();
   const { userData } = useUserData();
 
@@ -116,7 +123,7 @@ export function ContactLinks({ contact, clientName, clientId }: Props) {
           <Button.Title>WhatsApp</Button.Title>
         </Button.Link>
       )}
-      {contact?.phone && (
+      {showDetails && contact?.phone && (
         <Title variant="micro" color="muted">
           {contact.name} · {maskPhoneBR(contact.phone)}
         </Title>
