@@ -263,7 +263,14 @@ export function ProductsTab({ companyFactoryId }: Props) {
                     <Badge.Text>{p.sku}</Badge.Text>
                   </Badge.Root>
                 </Table.Cell>
-                <Table.Cell card="title" variant="strong">
+                {/* Nome e categoria cedem em duas linhas: com código comprido, ao
+                    lado do menu da fábrica, o "⋯" ficava fora da tela. */}
+                <Table.Cell
+                  card="title"
+                  variant="strong"
+                  wrap
+                  className="desktop:min-w-[160px]"
+                >
                   {/* Miniatura AO LADO do nome: numa linha própria, em tamanho
                       médio, cada cartão gastava uma linha só com a foto
                       (crítica de 23/11/2026). */}
@@ -278,7 +285,12 @@ export function ProductsTab({ companyFactoryId }: Props) {
                     <span className="min-w-0">{p.name}</span>
                   </span>
                 </Table.Cell>
-                <Table.Cell label="Categoria" variant="dim">
+                <Table.Cell
+                  label="Categoria"
+                  variant="dim"
+                  wrap
+                  className="desktop:min-w-[110px]"
+                >
                   {p.category?.name ?? "—"}
                 </Table.Cell>
                 <Table.Cell label="Unidade" variant="dim">

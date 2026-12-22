@@ -75,14 +75,16 @@ export default function StockContent() {
           </EmptyState.Description>
         </EmptyState.Root>
       ) : (
-        <div className="desktop:grid-cols-3 tablet:grid-cols-2 grid grid-cols-1 gap-12">
-          {summaries.map((summary) => (
-            <FactoryStockCard
-              key={summary.sellerClientFactoryId}
-              summary={summary}
-              onSelect={setSelected}
-            />
-          ))}
+        <div className="@container">
+          <div className="desktop:grid-cols-3 desktop:@max-[800px]:grid-cols-2 tablet:grid-cols-2 grid grid-cols-1 gap-12">
+            {summaries.map((summary) => (
+              <FactoryStockCard
+                key={summary.sellerClientFactoryId}
+                summary={summary}
+                onSelect={setSelected}
+              />
+            ))}
+          </div>
         </div>
       )}
 

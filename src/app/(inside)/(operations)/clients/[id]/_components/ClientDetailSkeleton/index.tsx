@@ -38,12 +38,12 @@ function CardSkeleton({
 }
 
 /**
- * Placeholder do CONTEÚDO do detalhe do cliente (área abaixo das abas).
+ * Placeholder do CONTEÚDO do detalhe do cliente (área abaixo do cabeçalho).
  *
  * O layout client (`layout.tsx`) já renderiza breadcrumb, cabeçalho (com seu
- * próprio skeleton) e a barra de abas — por isso este skeleton cobre só a
+ * próprio skeleton) e o menu interno — por isso este skeleton cobre só a
  * região de conteúdo, senão o chrome apareceria duplicado durante o loading.
- * Espelha a Visão Geral (aba padrão de `/clients/[id]`): coluna principal
+ * Espelha a Visão geral (tela padrão de `/clients/[id]`): coluna principal
  * (endereço, vínculos, contatos) + coluna lateral (resumo, notas).
  */
 export function ClientDetailSkeleton() {

@@ -68,6 +68,13 @@ export const getFlow = (flowKey: string): FlowDefinition | undefined =>
 const isDynamicSegment = (segment: string): boolean =>
   segment.startsWith("[") && segment.endsWith("]");
 
+// Rotas estáticas sem tour próprio que um pattern dinâmico engoliria: "import"
+// não é o id de uma tabela, e o tour do detalhe procuraria elementos que não há.
+const ROUTES_WITHOUT_FLOW = [
+  "/factories/[id]/price-lists/import",
+  "/factories/[id]/price-lists/import-quotes",
+];
+
 // Casa o pathname com o pattern do fluxo, suportando segmentos dinâmicos do Next
 // (ex.: "[id]"). Mesmo número de segmentos e dinâmicos casam com tudo.
 const matchRoute = (pattern: string, pathname: string): boolean => {
@@ -130,6 +137,9 @@ export const getFlowsForRoute = (
   pathname: string,
   role: string | null = null
 ): FlowDefinition[] => {
+  if (ROUTES_WITHOUT_FLOW.some((route) => matchRoute(route, pathname))) {
+    return [];
+  }
   const routeMatches = FLOW_LIST.filter((flow) =>
     matchRoute(flow.route, pathname)
   );

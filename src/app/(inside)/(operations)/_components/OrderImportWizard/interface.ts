@@ -1,5 +1,11 @@
 import { ColumnChoice } from "@/utils/import/columns";
 
+export type {
+  ExtractedItem,
+  ExtractOrderFileResponse,
+  ReadingPhase,
+} from "@/app/(inside)/(operations)/_shared/orderFile/interface";
+
 /** Colunas mapeadas do arquivo de pedido (SKU, quantidade, preço, IPI). */
 export type Mapping = {
   sku: ColumnChoice;
@@ -8,33 +14,6 @@ export type Mapping = {
   /** Alíquota de IPI (%) — só em fábricas com IPI no pedido; opcional. */
   ipiRate: ColumnChoice;
 };
-
-/** Leitura do PDF em andamento: o arquivo subindo, ou o servidor lendo. */
-export type ReadingPhase = "upload" | "read";
-
-/** Item já estruturado por uma receita (quando a fábrica tem modelo de pedido). */
-export interface ExtractedItem {
-  sku: string;
-  name: string | null;
-  quantity: string;
-  unitPrice: string | null;
-  /** Alíquota de IPI do item (%), quando o pedido traz a coluna; null se não houver. */
-  ipiRate: string | null;
-}
-
-export interface ExtractOrderFileResponse {
-  extractOrderFile: {
-    status: boolean;
-    message: string;
-    data: {
-      fileType: string;
-      rows: string[][];
-      items: ExtractedItem[] | null;
-      /** Linhas com cara de item que o backend não conseguiu ler (PDF). */
-      unreadableRows: string[] | null;
-    } | null;
-  };
-}
 
 export interface TierOption {
   tierId: string;

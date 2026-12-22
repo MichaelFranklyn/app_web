@@ -1,0 +1,109 @@
+"use client";
+import { Emphasis } from "@/components/Emphasis";
+
+import { Button } from "@/components/Button";
+import { Card } from "@/components/Card";
+import { HelpTooltip } from "@/components/HelpTooltip";
+import { Title } from "@/components/Title";
+import { Calculator } from "lucide-react";
+import { useFactoryDetail } from "../../../context";
+import { CompanyFactoryDetail } from "../../../interface";
+import { formatCommissionRate } from "../../../../utils";
+
+interface Props {
+  companyFactory: CompanyFactoryDetail;
+}
+
+export function CommissionCard({ companyFactory }: Props) {
+  // O modal em si é montado no cabeçalho da página (ele também é aberto ao
+  // salvar uma taxa diferente, na mesma tela). Aqui fica só a porta, ao lado
+  // do número que ela corrige.
+  const { setApplyRatePrompt } = useFactoryDetail();
+
+  return (
+    <Card.Root>
+      <Card.Header>
+        <Card.Header.Title>
+          Comissão
+          <HelpTooltip
+            label="Como funciona a comissão?"
+            content={
+              <div className="flex flex-col gap-2">
+                <Title variant="label" weight="semibold">
+                  Comissão da fábrica
+                </Title>
+                <Title variant="body-sm">
+                  <Emphasis>Comissão</Emphasis> é o percentual que a sua empresa
+                  recebe sobre as vendas desta fábrica. A{" "}
+                  <Emphasis>base de cálculo</Emphasis> diz sobre qual valor esse
+                  percentual é aplicado.
+                </Title>
+                <Title variant="body-sm" color="muted">
+                  O dia de pagamento é quando a fábrica costuma pagar a
+                  comissão. O <Emphasis>corte do faturamento</Emphasis> é o
+                  último dia do mês que ainda entra nesse pagamento: o pedido
+                  faturado depois dele só é pago no mês seguinte. Para alterar,
+                  use o botão Editar no topo da página.
+                </Title>
+                <Title variant="body-sm" color="muted">
+                  A comissão de cada pedido é calculada{" "}
+                  <Emphasis>no dia do faturamento</Emphasis> e fica gravada
+                  nele. Mudar o percentual aqui vale para os próximos
+                  faturamentos; para corrigir os pedidos que já foram lançados,
+                  use “Aplicar aos pedidos faturados”.
+                </Title>
+              </div>
+            }
+          />
+        </Card.Header.Title>
+      </Card.Header>
+      <Card.Body padding="compact">
+        <Card.Item variant="stat">
+          <Card.Item.Label>Percentual</Card.Item.Label>
+          <Card.Item.Value>
+            {formatCommissionRate(companyFactory.commissionRate)}
+          </Card.Item.Value>
+        </Card.Item>
+        <Card.Item variant="stat">
+          <Card.Item.Label>Base de cálculo</Card.Item.Label>
+          <Card.Item.Value>
+            {companyFactory.commissionCalcBasis}
+          </Card.Item.Value>
+        </Card.Item>
+        <Card.Item variant="stat">
+          <Card.Item.Label>Dia de pagamento da fábrica</Card.Item.Label>
+          <Card.Item.Value>
+            Dia {companyFactory.paymentTermDays}
+          </Card.Item.Value>
+        </Card.Item>
+        <Card.Item variant="stat" bordered={false}>
+          <Card.Item.Label>Corte do faturamento</Card.Item.Label>
+          <Card.Item.Value>
+            {companyFactory.commissionCutoffDay != null
+              ? `Até o dia ${companyFactory.commissionCutoffDay}`
+              : "Sem corte"}
+          </Card.Item.Value>
+        </Card.Item>
+      </Card.Body>
+      {/* A porta para corrigir os pedidos já lançados fica no rodapé, com a
+          frase do que ela faz: entre "Comissão" e "Base de cálculo" ela
+          quebrava a leitura das condições, e é uma ação que mexe em pedidos
+          passados, não mais uma condição (crítica de 23/11/2026). */}
+      <Card.Footer className="flex-wrap gap-x-12 gap-y-8">
+        <Title variant="body-sm" color="muted" className="min-w-0 flex-1">
+          Mudou o percentual? Os pedidos já faturados guardam o antigo.
+        </Title>
+        <Button.Root
+          appearance="outline"
+          color="neutral"
+          size="sm"
+          fullWidthBelowDesktop
+          onClick={() => setApplyRatePrompt(true)}
+        >
+          <Button.Icon icon={Calculator} />
+          <Button.Title>Aplicar aos pedidos faturados</Button.Title>
+        </Button.Root>
+      </Card.Footer>
+    </Card.Root>
+  );
+}

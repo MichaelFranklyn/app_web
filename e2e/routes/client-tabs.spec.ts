@@ -160,3 +160,36 @@ test("cliente/visitas: monta a aba", async ({ page }) => {
   await page.goto("/clients/client-1/visits");
   await expect(cabecalho(page)).toBeVisible();
 });
+
+test("cliente: o menu interno troca de tela, a trilha acompanha e o principal fica", async ({
+  page,
+}) => {
+  await mockGraphql(page, {
+    ...clientLayout(),
+    VisitsByCompanyClient: () => ({ visitsByCompanyClient: conn() }),
+  });
+  await page.goto("/clients/client-1/factories");
+  await expect(cabecalho(page)).toBeVisible();
+
+  const menu = page.getByRole("navigation", { name: "Menu do cliente" });
+  const trail = page.getByRole("navigation", { name: "Breadcrumb" });
+  await expect(menu.getByRole("link", { name: "Fábricas" })).toHaveAttribute(
+    "aria-current",
+    "page"
+  );
+  await expect(trail).toContainText("Fábricas");
+
+  await menu.getByRole("link", { name: "Visitas" }).click();
+  await expect(page).toHaveURL(/\/clients\/client-1\/visits$/);
+  await expect(menu.getByRole("link", { name: "Visitas" })).toHaveAttribute(
+    "aria-current",
+    "page"
+  );
+  await expect(trail).toContainText("Visitas");
+  await expect(cabecalho(page)).toBeVisible();
+
+  // O menu principal continua no lugar.
+  await expect(
+    page.locator('a[href="/clients"]').filter({ visible: true }).first()
+  ).toBeVisible();
+});

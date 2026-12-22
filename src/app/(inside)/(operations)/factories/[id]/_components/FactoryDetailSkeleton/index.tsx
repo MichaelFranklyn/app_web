@@ -1,45 +1,33 @@
-import { Divider } from "@/components/Divider";
+"use client";
+
 import { Loading } from "@/components/Loading";
 import { PageContent } from "@/components/PageContent";
 import { PanelHeader } from "@/components/PanelHeader";
-
-const TAB_COUNT = 5;
+import { Factory } from "lucide-react";
+import { FactorySectionSkeleton } from "../FactorySectionSkeleton";
+import { useFactorySection } from "../useFactorySection";
 
 /**
- * Placeholder da página de detalhe da fábrica: cabeçalho (breadcrumb +
- * PanelHeader) e a barra de abas. Usado enquanto o detalhe carrega.
+ * A fábrica carregando pela primeira vez: a trilha com o título e o miolo da
+ * seção, nas mesmas medidas da tela pronta. O menu é do layout, que já o desenha.
  */
 export function FactoryDetailSkeleton() {
+  const { section } = useFactorySection();
+
   return (
     <PageContent>
-      <div className="flex flex-col gap-12">
-        <div className="flex items-center gap-8">
-          <Loading.Skeleton text="body-sm" className="w-16" />
-          <Loading.Skeleton text="body-sm" className="w-24" />
-        </div>
-
+      <div className="flex flex-col gap-8">
+        <Loading.Skeleton text="body-sm" className="w-48" />
         <PanelHeader.Root>
           <PanelHeader.Top>
             <PanelHeader.Left>
-              <Loading.Skeleton className="h-[20px] w-64" />
-              <Loading.Skeleton text="body-sm" className="mt-6 w-80" />
-              <PanelHeader.Actions>
-                <Loading.Skeleton shape="xs" className="h-[22px] w-16" />
-                <Loading.Skeleton className="h-[36px] w-24" />
-              </PanelHeader.Actions>
+              <PanelHeader.HeadingSkeleton icon={section?.icon ?? Factory} />
+              <Loading.Skeleton text="body-sm" className="w-64" />
             </PanelHeader.Left>
           </PanelHeader.Top>
         </PanelHeader.Root>
       </div>
-
-      <div className="flex flex-col gap-10">
-        <div className="flex gap-16">
-          {Array.from({ length: TAB_COUNT }).map((_, i) => (
-            <Loading.Skeleton text="body" key={i} className="w-24" />
-          ))}
-        </div>
-        <Divider.Root />
-      </div>
+      <FactorySectionSkeleton />
     </PageContent>
   );
 }

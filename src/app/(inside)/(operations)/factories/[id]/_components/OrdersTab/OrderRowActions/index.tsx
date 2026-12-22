@@ -1,7 +1,8 @@
 "use client";
 
 import { RowActions, type RowAction } from "@/components/RowActions";
-import { Pencil, Trash2 } from "lucide-react";
+import { Eye, Pencil, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { ComponentProps, useState } from "react";
 import { EditOrderModal } from "../../../../../_components/EditOrderModal";
 import { DeleteOrderModal } from "../../../../../_components/DeleteOrderModal";
@@ -9,19 +10,26 @@ import { DeleteOrderModal } from "../../../../../_components/DeleteOrderModal";
 type Controlled = "open" | "onOpenChange";
 
 interface Props {
+  orderId: string;
   orderCode: string;
   edit: Omit<ComponentProps<typeof EditOrderModal>, Controlled>;
   /** Ausente quando a situação do pedido não permite remover. */
   remove?: Omit<ComponentProps<typeof DeleteOrderModal>, Controlled>;
 }
 
-/** Editar e remover o pedido, no "⋯" (ver RowActions). */
-export function OrderRowActions({ orderCode, edit, remove }: Props) {
+/** Abrir, editar e remover o pedido, no "⋯", como na lista de Pedidos. */
+export function OrderRowActions({ orderId, orderCode, edit, remove }: Props) {
+  const router = useRouter();
   const [editOpen, setEditOpen] = useState(false);
   const [removeOpen, setRemoveOpen] = useState(false);
 
   // Sem `remove` (situação que não permite), o item não entra no "⋯".
   const actions: RowAction[] = [
+    {
+      label: "Abrir pedido",
+      icon: Eye,
+      onClick: () => router.push(`/orders/${orderId}`),
+    },
     { label: "Editar pedido", icon: Pencil, onClick: () => setEditOpen(true) },
     {
       label: "Remover pedido",

@@ -13,6 +13,7 @@ import { ColumnChoice } from "@/utils/import/columns";
 import { ColumnSample } from "../ColumnSample";
 
 const FIXED = "fixed";
+const NONE = "none";
 
 interface Props {
   label: string;
@@ -29,6 +30,11 @@ interface Props {
   formatSample?: (value: string) => string;
   /** Campo exigido para avançar: mostra o asterisco no label. */
   required?: boolean;
+  /**
+   * Resposta explícita para "a planilha não tem isso" (ex.: "Não tem na
+   * planilha"): vira a primeira opção e é o que aparece sem coluna escolhida.
+   */
+  noneLabel?: string;
 }
 
 /** Linha de mapeamento genérica: um campo → coluna da planilha ou valor fixo. */
@@ -42,25 +48,30 @@ export function FieldMapper({
   rows,
   formatSample,
   required,
+  noneLabel,
 }: Props) {
-  const options: SelectOption[] = [
+  const noneOption: SelectOption | null = noneLabel
+    ? { value: NONE, label: noneLabel }
+    : null;
+  const columnOptions: SelectOption[] = [
     ...headers.map((header, index) => ({
       value: `col:${index}`,
       label: header || `Coluna ${index + 1}`,
     })),
     { value: FIXED, label: "Usar valor fixo…" },
   ];
+  const options = noneOption ? [noneOption, ...columnOptions] : columnOptions;
 
   const selected: SelectOption | null =
     choice.kind === "column"
-      ? (options[choice.index] ?? null)
+      ? (columnOptions[choice.index] ?? null)
       : choice.kind === "fixed"
         ? { value: FIXED, label: "Usar valor fixo…" }
-        : null;
+        : noneOption;
 
   const handleSelect = (val: SelectOption | SelectOption[] | null) => {
     const opt = Array.isArray(val) ? val[0] : val;
-    if (!opt) return onChange({ kind: "none" });
+    if (!opt || opt.value === NONE) return onChange({ kind: "none" });
     if (opt.value === FIXED) {
       onChange({
         kind: "fixed",
@@ -72,8 +83,8 @@ export function FieldMapper({
   };
 
   return (
-    <div className="grid grid-cols-[190px_1fr] items-start gap-8">
-      <div className="inline-flex min-h-32 items-center gap-4 whitespace-nowrap">
+    <div className="tablet:grid-cols-[190px_1fr] tablet:gap-8 grid items-start gap-4">
+      <div className="tablet:min-h-32 inline-flex items-center gap-4 whitespace-nowrap">
         <Title variant="body-sm" weight="medium">
           {label}
           {required && <RequiredMark />}
@@ -86,13 +97,14 @@ export function FieldMapper({
           />
         )}
       </div>
-      <div className="flex flex-col gap-6">
+      <div className="flex min-w-0 flex-col gap-6">
         <Input.Select
           options={options}
           value={selected}
           onChange={handleSelect}
           variant="single"
           placeholder="Selecione a coluna"
+          disabledClear={noneOption !== null && choice.kind === "none"}
         />
         {rows && (
           <ColumnSample rows={rows} choice={choice} format={formatSample} />

@@ -90,9 +90,16 @@ test("cliente/produtos: mostra a situação do produto e o item fixo", async ({
   await expect(page.getByText("CHUVEIRO 8 C/BRACO")).toBeVisible();
   await expect(page.getByText("Parou de comprar").first()).toBeVisible();
   // 8 de 9 pedidos: é o produto que quase todo pedido daquela fábrica leva.
-  await expect(page.getByText("8 de 9 pedidos")).toBeVisible();
-  await expect(page.getByText("Item fixo")).toBeVisible();
-  await expect(page.getByText("a cada 30 dias").first()).toBeVisible();
+  // Em tela estreita o dado desce para baixo do produto: vale o que está à vista.
+  await expect(
+    page.getByText("8 de 9 pedidos").filter({ visible: true })
+  ).toHaveCount(1);
+  await expect(
+    page.getByText("Item fixo").filter({ visible: true })
+  ).toHaveCount(1);
+  await expect(
+    page.getByText("a cada 30 dias").filter({ visible: true }).first()
+  ).toBeVisible();
 });
 
 test("cliente/produtos: os cartões somam a mesma lista da tabela", async ({

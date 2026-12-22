@@ -7,8 +7,9 @@ import React, { useEffect, useRef } from "react";
 import { ICON_SIZE } from "@/components/Icon";
 
 /**
- * Menu interno de uma área com várias telas (ex.: Configurações): a sidebar
- * leva à área com um item só, e é aqui que se escolhe a tela.
+ * Menu interno de uma área com várias telas (ex.: Configurações, a fábrica, o
+ * cliente): a sidebar leva à área com um item só, e é aqui que se escolhe a
+ * tela.
  *
  * No desktop é uma coluna, com os grupos nomeados — dá para ler a área
  * inteira de uma vez. No celular e no tablet vira uma faixa de abas que rola
@@ -26,7 +27,8 @@ const Root = ({ className, ...props }: React.HTMLAttributes<HTMLElement>) => (
 );
 
 interface GroupProps extends React.HTMLAttributes<HTMLDivElement> {
-  label: string;
+  /** Sem nome, os itens abrem o menu sozinhos (ex.: a Visão geral). */
+  label?: string;
 }
 
 const Group = ({ label, className, children, ...props }: GroupProps) => (
@@ -36,9 +38,11 @@ const Group = ({ label, className, children, ...props }: GroupProps) => (
     className={cn("desktop:flex desktop:flex-col contents", className)}
     {...props}
   >
-    <span className={cn("desktop:block hidden", "section-label px-12 pb-6")}>
-      {label}
-    </span>
+    {label && (
+      <span className={cn("desktop:block hidden", "section-label px-12 pb-6")}>
+        {label}
+      </span>
+    )}
     {children}
   </div>
 );

@@ -734,9 +734,10 @@ const SSR_RESPONSES: Record<string, SsrResponse> = {
   },
   // Detalhe da fábrica (factories/[id] é SSR). DataResponse: o executeServerQueries
   // extrai `.data`. Usado pelos testes de factories/[id]/* (Lote 3).
-  CompanyFactoryDetail: {
+  // `factory-missing` é a fábrica que não carrega.
+  CompanyFactoryDetail: (variables: Record<string, unknown>) => ({
     company_factory_detail: {
-      status: true,
+      status: variables.id !== "factory-missing",
       message: "ok",
       data: {
         id: "cf-1",
@@ -758,7 +759,7 @@ const SSR_RESPONSES: Record<string, SsrResponse> = {
         },
       },
     },
-  },
+  }),
 
   // Console da plataforma (grupo `(platform)`): todas as telas buscam no
   // SERVIDOR. Vazias de propósito — como as listas acima, quem manda no que a

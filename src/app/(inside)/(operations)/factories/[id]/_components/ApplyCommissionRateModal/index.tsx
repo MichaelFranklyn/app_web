@@ -49,7 +49,7 @@ interface ApplyResponse {
  *
  * Fica montado no cabeçalho da página (e não no cartão de condições comerciais)
  * porque é aberto de dois lugares: pelo botão que vive ao lado da comissão e
- * automaticamente depois de salvar uma taxa diferente, de qualquer aba.
+ * automaticamente depois de salvar uma taxa diferente.
  */
 export function ApplyCommissionRateModal() {
   const { companyFactory, applyRatePrompt, setApplyRatePrompt, refetch } =

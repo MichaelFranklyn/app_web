@@ -4,8 +4,8 @@ import { emptyConnection, mockGraphql } from "../support/graphql";
 /**
  * Lote 3 — detalhe da fábrica (factories/[id]/overview). A página é SSR: a query
  * `CompanyFactoryDetail` é atendida pelo stub GraphQL (ver stub-backend.ts).
- * Edit/Delete ficam no header (FactoryPageHeader); a OverviewTab não dispara
- * queries client-side. Edit = condições comerciais; Delete = desvincula e navega.
+ * Edit/Delete ficam no header (FactorySectionHeader); a OverviewTab só busca
+ * `FactoryOrderStats` no cliente. Edit = condições comerciais; Delete = desvincula e navega.
  */
 const URL = "/factories/factory-1/overview";
 
