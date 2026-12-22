@@ -1,6 +1,5 @@
 import { Alert } from "@/components/Alert";
 import { Badge } from "@/components/Badges";
-import { HelpTooltip } from "@/components/HelpTooltip";
 import { Input } from "@/components/Input";
 import { SelectOption } from "@/components/Input";
 import { Stepper } from "@/components/Stepper";
@@ -13,7 +12,7 @@ import { ChangeEvent } from "react";
 
 import { ReviewRow, SkippedImportItem } from "./interface";
 import { UnreadableAlert } from "./UnreadableAlert";
-import { confidenceHelp, confidenceTone, tierPriceDiffers } from "./utils";
+import { isRowAsSuggested, priceCheck, tierPriceDiffers } from "./utils";
 
 interface StepReviewProps {
   /**
@@ -98,6 +97,7 @@ export function StepReview({
           <Table.Body>
             {reviewRows.map((row, index) => {
               const c = row.candidate;
+              const check = priceCheck(row);
               const blocked = !c.productId || !row.tierId;
               // Sem preço no rótulo: o nível é escolhido pelo nome e o preço da
               // tabela aparece como referência ("Tabela: X") abaixo do preço.
@@ -125,39 +125,22 @@ export function StepReview({
                   </Table.Cell>
                   <Table.Cell>
                     <div className="flex flex-col gap-2">
-                      <div className="flex items-center gap-4">
+                      <div className="flex flex-wrap items-center gap-4">
                         <Table.CellText variant="dim2">
                           Código {c.rawSku}
                         </Table.CellText>
                         <Badge.Root
-                          color={confidenceTone(Number(c.confidence))}
+                          color={check.tone}
                           appearance="tinted"
                           size="xs"
                         >
-                          <Badge.Text>
-                            {Math.round(Number(c.confidence))}%
-                          </Badge.Text>
+                          <Badge.Text>{check.label}</Badge.Text>
                         </Badge.Root>
-                        <HelpTooltip
-                          label="O que significa a confiança?"
-                          content={
-                            <div className="flex flex-col gap-4">
-                              <Title variant="body-sm" color="inherit">
-                                {confidenceHelp(Number(c.confidence))}
-                              </Title>
-                              {c.message && (
-                                <Title variant="body-xs" color="inherit">
-                                  {c.message}
-                                </Title>
-                              )}
-                            </div>
-                          }
-                        />
                       </div>
                       <Table.CellText variant="strong">
                         {c.productName ?? "Produto não encontrado"}
                       </Table.CellText>
-                      {c.message && (
+                      {c.message && isRowAsSuggested(row) && (
                         <Table.CellText variant="dim2">
                           {c.message}
                         </Table.CellText>

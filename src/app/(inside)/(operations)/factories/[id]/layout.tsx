@@ -1,7 +1,9 @@
+import { SubNavLayout } from "@/components/SubNavLayout";
 import { requireAdminPage } from "@/utils/auth/roleGuard";
 import { ReactNode, Suspense } from "react";
 import { FactoryDetailContent } from "./_components/FactoryDetailContent";
 import { FactoryDetailSkeleton } from "./_components/FactoryDetailSkeleton";
+import { FactorySectionNav } from "./_components/FactorySectionNav";
 
 export default async function FactoryDetailLayout({
   children,
@@ -16,9 +18,13 @@ export default async function FactoryDetailLayout({
 
   const { id } = await params;
 
+  // O menu fica fora do Suspense: lê só o endereço, então aparece de imediato
+  // e não pisca enquanto os dados da fábrica carregam.
   return (
-    <Suspense fallback={<FactoryDetailSkeleton />}>
-      <FactoryDetailContent id={id}>{children}</FactoryDetailContent>
-    </Suspense>
+    <SubNavLayout nav={<FactorySectionNav />}>
+      <Suspense fallback={<FactoryDetailSkeleton />}>
+        <FactoryDetailContent id={id}>{children}</FactoryDetailContent>
+      </Suspense>
+    </SubNavLayout>
   );
 }

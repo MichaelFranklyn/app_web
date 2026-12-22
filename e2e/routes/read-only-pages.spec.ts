@@ -128,7 +128,11 @@ test("fábrica/pedidos: monta a aba de pedidos", async ({ page }) => {
     FactoryOrders: () => ({ factory_orders: conn([]) }),
   });
   await page.goto("/factories/factory-1/orders");
+  // O título é o da seção; o nome da fábrica está na trilha.
   await expect(
-    page.getByRole("heading", { name: "Fábrica Detalhe", level: 1 })
+    page.getByRole("heading", { name: "Pedidos", level: 1 })
   ).toBeVisible();
+  await expect(
+    page.getByRole("navigation", { name: "Breadcrumb" })
+  ).toContainText("Fábrica Detalhe");
 });

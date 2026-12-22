@@ -35,6 +35,8 @@ interface Props {
    *  chama abre o modal de importar depois que este fecha (modal sobre modal
    *  é proibido). */
   onChooseImport?: () => void;
+  /** Leva à montagem por orçamentos. Ausente sem o recurso BULK_IMPORT. */
+  onChooseQuotes?: () => void;
   /** Leva ao clone. Ausente com menos de 2 tabelas. */
   onChooseClone?: () => void;
 }
@@ -47,11 +49,12 @@ export function AddPriceListModal({
   onAdded,
   onAddOptimistic,
   onChooseImport,
+  onChooseQuotes,
   onChooseClone,
 }: Props) {
   const [open, setOpen] = useState(false);
   // Sem importar nem clonar, a única ida é o formulário: pula a pergunta.
-  const hasChoice = Boolean(onChooseImport || onChooseClone);
+  const hasChoice = Boolean(onChooseImport || onChooseQuotes || onChooseClone);
   const [mode, setMode] = useState<Mode>(null);
   const showForm = !hasChoice || mode === "manual";
   const formRef = useRef<FormBuilderRef>(null);
@@ -179,9 +182,7 @@ export function AddPriceListModal({
         </Button.Root>
       </Modal.Trigger>
 
-      <Modal.Content
-        size={showForm ? "md" : onChooseImport && onChooseClone ? "4xl" : "3xl"}
-      >
+      <Modal.Content size={showForm ? "md" : "3xl"}>
         <Modal.Header
           title="Nova tabela de preços"
           description={
@@ -244,6 +245,7 @@ export function AddPriceListModal({
             <Modal.Body>
               <NewPriceListChoice
                 onImport={goTo(onChooseImport)}
+                onQuotes={goTo(onChooseQuotes)}
                 onManual={() => setMode("manual")}
                 onClone={goTo(onChooseClone)}
               />

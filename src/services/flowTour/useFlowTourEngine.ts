@@ -286,6 +286,20 @@ export function useFlowTourEngine() {
     return () => clearTimeout(timeout);
   }, [pathname, role, loading, progressByKey, persist, startFlow]);
 
+  // Saiu da tela do tour (ex.: clicou em algo que navega): fecha, como o X. Sem
+  // isto a camada continuava montada por cima da página nova, bloqueando os
+  // cliques e explicando botões que já não estavam ali.
+  const previousPathnameRef = useRef(pathname);
+  useEffect(() => {
+    if (previousPathnameRef.current === pathname) return;
+    previousPathnameRef.current = pathname;
+    if (!activeFlow) return;
+    const stillApplies = getFlowsForRoute(pathname, role).some(
+      (flow) => flow.key === activeFlow.key
+    );
+    if (!stillApplies) handleClose();
+  }, [pathname, role, activeFlow, handleClose]);
+
   const step = visibleSteps[activeIndex];
 
   // Numeração exibida descontando os steps já pulados.

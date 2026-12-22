@@ -1,3 +1,4 @@
+import { NONE } from "@/app/(inside)/(operations)/_shared/orderFile/utils";
 import { maskCurrency } from "@/utils/format/masks";
 import {
   ColumnChoice,
@@ -5,40 +6,13 @@ import {
   valueForChoice,
 } from "@/utils/import/columns";
 
-import { WorkbookData } from "@/utils/import/reader";
-
-import { ExtractedItem, Mapping } from "./interface";
+import { ExtractedItem, Mapping, ReviewRow } from "./interface";
 
 export { fileToBase64 } from "@/utils/file";
-
-export const NONE: ColumnChoice = { kind: "none" };
-
-// Palavras que denunciam a aba do PEDIDO (vs. tabela de preço/base/ajustes).
-const ORDER_SHEET_HINTS = [
-  "pedido",
-  "order",
-  "ficha",
-  "orçamento",
-  "orcamento",
-];
-
-/**
- * Aba onde está o pedido num Excel com várias abas. Ao contrário da tabela de
- * preço (a maior), o pedido costuma ser uma aba curta chamada "PEDIDO"/"Ficha".
- * Prioriza o nome; sem casar, cai para a 1ª aba não vazia (nunca a maior, que
- * costuma ser o catálogo "Base"). Retorna null se o workbook não tem aba útil.
- */
-export const guessOrderSheet = (workbook: WorkbookData): string | null => {
-  const named = workbook.sheetNames.find((name) =>
-    ORDER_SHEET_HINTS.some((hint) => name.toLowerCase().includes(hint))
-  );
-  if (named) return named;
-  return (
-    workbook.sheetNames.find(
-      (name) => (workbook.sheets[name]?.length ?? 0) > 0
-    ) ?? null
-  );
-};
+export {
+  guessOrderSheet,
+  NONE,
+} from "@/app/(inside)/(operations)/_shared/orderFile/utils";
 
 /** Linha normalizada a enviar para o preview de importação. */
 export interface ImportRow {
@@ -133,26 +107,6 @@ export const guessMapping = (headers: string[]): Mapping => {
   };
 };
 
-export const confidenceTone = (value: number): "green" | "amber" | "red" =>
-  value >= 90 ? "green" : value >= 50 ? "amber" : "red";
-
-// O código do produto casou (senão seria 0%); a confiança mede o PREÇO/NÍVEL.
-export const confidenceHelp = (value: number): string => {
-  if (value >= 100)
-    return "O preço do arquivo bate com um nível da tabela ativa.";
-  if (value >= 90)
-    return "O arquivo não trouxe preço; usamos o preço da tabela ativa.";
-  if (value >= 70)
-    return (
-      "O código do produto casou, mas o preço do arquivo não corresponde a nenhum " +
-      "nível da tabela (ex.: houve desconto). Escolhemos o nível de preço mais " +
-      "próximo — confira e, se precisar, troque o nível ao lado."
-    );
-  if (value >= 50)
-    return "O produto não tem preço na tabela ativa; escolha o nível comercial.";
-  return "Código do produto não encontrado no catálogo desta fábrica.";
-};
-
 // Preço vindo do backend ("13.23") → máscara BRL digitável ("13,23"). parseNumber
 // continua lendo o valor mascarado na hora de confirmar.
 export const toMoneyMask = (value: string | null | undefined): string => {
@@ -172,6 +126,50 @@ export const tierPriceDiffers = (
   const table = parseNumber(String(tierPrice));
   if (!Number.isFinite(typed) || !Number.isFinite(table)) return false;
   return Math.abs(typed - table) > 0.01;
+};
+
+// A linha ainda está como o backend sugeriu? A mensagem dele só vale nesse caso:
+// trocado o nível ou o preço, ela descreveria uma escolha que não existe mais.
+export const isRowAsSuggested = (row: ReviewRow): boolean =>
+  row.tierId === row.candidate.tierId &&
+  row.unitPrice === toMoneyMask(row.candidate.unitPrice);
+
+// 90 é o código do backend para "arquivo sem preço, usamos o da tabela".
+const NO_PRICE_IN_FILE = 90;
+
+/**
+ * O que a conferência do preço achou, em palavras. Substitui a "confiança" em %,
+ * que era um código fixo (70 para QUALQUER diferença, de 1% ou de 40%) e parecia
+ * uma medida. Calculado sobre o que está na tela: trocar o nível ou o preço muda
+ * o aviso na hora.
+ */
+export const priceCheck = (
+  row: ReviewRow
+): { label: string; tone: "green" | "amber" | "red" } => {
+  const c = row.candidate;
+  if (!c.productId) return { label: "Produto não encontrado", tone: "red" };
+
+  const tierPrice = c.tierOptions.find(
+    (o) => o.tierId === row.tierId
+  )?.unitPrice;
+  const table = parseNumber(String(tierPrice ?? ""));
+  if (!tierPrice || !(table > 0))
+    return { label: "Sem preço na tabela", tone: "amber" };
+
+  if (Number(c.confidence) === NO_PRICE_IN_FILE && isRowAsSuggested(row))
+    return { label: "Preço da tabela", tone: "green" };
+
+  const typed = parseNumber(row.unitPrice);
+  if (!(typed > 0)) return { label: "Informe o preço", tone: "amber" };
+  if (!tierPriceDiffers(row.unitPrice, tierPrice))
+    return { label: "Preço confere", tone: "green" };
+
+  const percent = Math.round((Math.abs(typed - table) / table) * 100);
+  const amount = percent < 1 ? "Menos de 1%" : `${percent}%`;
+  return {
+    label: `${amount} ${typed < table ? "abaixo" : "acima"} da tabela`,
+    tone: "amber",
+  };
 };
 
 /**

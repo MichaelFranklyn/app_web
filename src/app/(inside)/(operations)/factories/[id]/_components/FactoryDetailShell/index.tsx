@@ -1,28 +1,26 @@
 "use client";
 
+import { PageContent } from "@/components/PageContent";
 import { useOptimisticObject } from "@/hooks/useOptimisticObject";
 import { ReactNode, useState } from "react";
 import { FactoryDetailProvider } from "../../context";
 import { CompanyFactoryDetail } from "../../interface";
-import { FactoryChrome } from "../FactoryChrome";
-import { FactoryNavList } from "../FactoryNavList";
-import { FactoryPageHeader } from "../FactoryPageHeader";
+import { ApplyCommissionRateModal } from "../ApplyCommissionRateModal";
+import { FactorySectionHeader } from "../FactorySectionHeader";
 
 interface Props {
   companyFactory: CompanyFactoryDetail;
-  basePath: string;
   onRefetch: () => void;
   children: ReactNode;
 }
 
 /**
  * Casca client do detalhe da fábrica: mantém o estado otimista do
- * company_factory (server data) e o expõe via contexto para o header e abas.
+ * company_factory (server data) e o expõe via contexto para o cabeçalho e as seções.
  * Reconciliação via `onRefetch` (server action de revalidate).
  */
 export function FactoryDetailShell({
   companyFactory,
-  basePath,
   onRefetch,
   children,
 }: Props) {
@@ -43,17 +41,15 @@ export function FactoryDetailShell({
         refetch: onRefetch,
       }}
     >
-      <FactoryChrome basePath={basePath}>
-        <FactoryPageHeader companyFactory={optimistic.data} />
-      </FactoryChrome>
-
-      <div className="flex w-full flex-col">
-        <FactoryChrome basePath={basePath}>
-          <FactoryNavList basePath={basePath} />
-        </FactoryChrome>
-
+      <PageContent>
+        <FactorySectionHeader />
         {children}
-      </div>
+      </PageContent>
+
+      {/* Montado uma vez, na casca: é aberto de duas portas (o botão ao lado
+          da comissão e o salvamento de uma taxa diferente). Sem gatilho
+          próprio: quem abre é o contexto. */}
+      <ApplyCommissionRateModal />
     </FactoryDetailProvider>
   );
 }

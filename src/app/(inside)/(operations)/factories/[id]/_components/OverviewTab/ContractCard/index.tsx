@@ -49,8 +49,20 @@ export function ContractCard({ companyFactory }: Props) {
             {contract.label}
           </Card.Item.Value>
         </Card.Item>
+        <Card.Item
+          variant="stat"
+          bordered={Boolean(
+            companyFactory.contractStart || companyFactory.contractEnd
+          )}
+        >
+          <Card.Item.Label>Território</Card.Item.Label>
+          <Card.Item.Value>{companyFactory.territory}</Card.Item.Value>
+        </Card.Item>
         {companyFactory.contractStart && (
-          <Card.Item variant="stat">
+          <Card.Item
+            variant="stat"
+            bordered={Boolean(companyFactory.contractEnd)}
+          >
             <Card.Item.Label>Início</Card.Item.Label>
             <Card.Item.Value>
               {formatDateDMY(companyFactory.contractStart)}

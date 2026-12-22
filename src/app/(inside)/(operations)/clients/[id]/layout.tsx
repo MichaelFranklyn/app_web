@@ -10,13 +10,13 @@ import { Loading } from "@/components/Loading";
 import { PageContent } from "@/components/PageContent";
 import { PanelHeader } from "@/components/PanelHeader";
 import { QueryError } from "@/components/QueryError";
-import { Tabs } from "@/components/Tabs";
+import { SubNavLayout } from "@/components/SubNavLayout";
 import { useOptimisticObject } from "@/hooks/useOptimisticObject";
 import { useUserData } from "@/hooks/useUserData";
 import { isAdminRole } from "@/utils/auth/roles";
 import { useQuery } from "@apollo/client/react";
 import { UserX } from "lucide-react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter } from "next/navigation";
 import React, { useMemo } from "react";
 import { useInvalidateQueriesClient } from "@/hooks/useInvalidateQueries";
 import { CLIENT_CACHE_FIELDS } from "@/utils/cacheFields";
@@ -28,9 +28,11 @@ import {
 import { ClientDetailSkeleton } from "./_components/ClientDetailSkeleton";
 import { WalletStatusBanner } from "./_components/WalletStatusBanner";
 import { ClientMoreMenu } from "./_components/ClientMoreMenu";
+import { ClientSectionNav } from "./_components/ClientSectionNav";
 import { EditClientModal } from "./_components/EditClientModal";
 import { OrderSheetButton } from "../../_components/OrderSheetButton";
 import { ScoreTag } from "./_components/ScoreTag";
+import { getActiveSection } from "./_components/navigation";
 import { ClientRouteProvider } from "./context";
 import { COMPANY_CLIENT_QUERY } from "./gql";
 import { ClientDetail, CompanyClientDetailQueryResponse } from "./interface";
@@ -42,6 +44,7 @@ export default function ClientLayout({
 }) {
   const params = useParams();
   const router = useRouter();
+  const pathname = usePathname();
   const companyClientId = params.id as string;
   const { userData } = useUserData();
   const invalidateClient = useInvalidateQueriesClient();
@@ -119,6 +122,7 @@ export default function ClientLayout({
   );
 
   const basePath = `/clients/${companyClientId}`;
+  const section = getActiveSection(pathname, basePath);
 
   // O título é o nome pelo qual o vendedor conhece o cliente: o apelido da
   // empresa, senão o nome fantasia. A razão social desce para a descrição.
@@ -199,146 +203,130 @@ export default function ClientLayout({
   }
 
   return (
-    <PageContent>
-      <div className="flex flex-col gap-8">
-        <Breadcrumb.Root>
-          <Breadcrumb.Item href="/clients">Clientes</Breadcrumb.Item>
-          <Breadcrumb.Separator />
-          <Breadcrumb.Item active>
-            {isHeaderLoading ? (
-              <Loading.Skeleton
-                text="body-sm"
-                className="inline-block w-32 align-middle"
-              />
-            ) : (
-              name || "—"
-            )}
-          </Breadcrumb.Item>
-        </Breadcrumb.Root>
-
-        <PanelHeader.Root>
-          <PanelHeader.Top>
-            <PanelHeader.Left>
+    // O menu lê só o endereço: aparece de imediato, antes dos dados do cliente.
+    <SubNavLayout nav={<ClientSectionNav basePath={basePath} />}>
+      <PageContent>
+        <div className="flex flex-col gap-8">
+          <Breadcrumb.Root>
+            <Breadcrumb.Item href="/clients">Clientes</Breadcrumb.Item>
+            <Breadcrumb.Separator />
+            <Breadcrumb.Item href={`${basePath}/overview`}>
               {isHeaderLoading ? (
-                <>
-                  <Loading.Skeleton className="h-[24px] w-72" />
-                  <Loading.Skeleton text="body" className="mt-6 w-96" />
-                  <PanelHeader.Actions>
-                    <Loading.Skeleton
-                      shape="xs"
-                      className="h-[20px] w-[72px]"
-                    />
-                    <Loading.Skeleton className="h-[32px] w-[100px]" />
-                    <Loading.Skeleton className="h-[32px] w-[110px]" />
-                  </PanelHeader.Actions>
-                </>
+                <Loading.Skeleton
+                  text="body-sm"
+                  className="inline-block w-32 align-middle"
+                />
               ) : (
-                <>
-                  <PanelHeader.Title>{name || "—"}</PanelHeader.Title>
-                  <PanelHeader.Description>
-                    {`${razaoSocial && razaoSocial !== name ? `${razaoSocial} · ` : ""}${city} · CNPJ `}
-                    {clientData ? (
-                      <DocumentNumber value={clientData.cnpj} />
-                    ) : (
-                      "—"
-                    )}
-                  </PanelHeader.Description>
+                name || "—"
+              )}
+            </Breadcrumb.Item>
+            {section && (
+              <>
+                <Breadcrumb.Separator />
+                <Breadcrumb.Item active>{section.label}</Breadcrumb.Item>
+              </>
+            )}
+          </Breadcrumb.Root>
 
-                  {/* Tarjas e ações na faixa padrão (PanelHeader.Tags). */}
-                  <PanelHeader.Tags>
-                    {companyClientView && (
-                      <Badge.Root
-                        color={WALLET_STATUS_COLOR[walletStatus]}
-                        appearance="tinted"
-                        size="sm"
-                      >
-                        <Badge.Text>
-                          {walletStatusLabel(walletStatus)}
-                        </Badge.Text>
-                      </Badge.Root>
-                    )}
-                    <FeatureGate feature="ROUTINES">
-                      <ScoreTag
-                        score={cc?.topVisitScore ?? null}
-                        factoryScores={cc?.factoryVisitScores ?? []}
+          <PanelHeader.Root>
+            <PanelHeader.Top>
+              <PanelHeader.Left>
+                {isHeaderLoading ? (
+                  <>
+                    <Loading.Skeleton className="h-[24px] w-72" />
+                    <Loading.Skeleton text="body" className="mt-6 w-96" />
+                    <PanelHeader.Actions>
+                      <Loading.Skeleton
+                        shape="xs"
+                        className="h-[20px] w-[72px]"
                       />
-                    </FeatureGate>
-                    <PanelHeader.Actions data-tour="client-detail-actions">
-                      {clientData && (
-                        <EditClientModal
-                          client={clientData}
-                          onUpdateOptimistic={optimisticClient.updateOptimistic}
-                          onCommit={optimisticClient.commit}
-                          onRollback={optimisticClient.rollback}
-                        />
+                      <Loading.Skeleton className="h-[32px] w-[100px]" />
+                      <Loading.Skeleton className="h-[32px] w-[110px]" />
+                    </PanelHeader.Actions>
+                  </>
+                ) : (
+                  <>
+                    <PanelHeader.Title>{name || "—"}</PanelHeader.Title>
+                    <PanelHeader.Description>
+                      {`${razaoSocial && razaoSocial !== name ? `${razaoSocial} · ` : ""}${city} · CNPJ `}
+                      {clientData ? (
+                        <DocumentNumber value={clientData.cnpj} />
+                      ) : (
+                        "—"
                       )}
-                      {/* Cliente encerrado não recebe pedido: a ficha não tem
+                    </PanelHeader.Description>
+
+                    {/* Tarjas e ações na faixa padrão (PanelHeader.Tags). */}
+                    <PanelHeader.Tags>
+                      {companyClientView && (
+                        <Badge.Root
+                          color={WALLET_STATUS_COLOR[walletStatus]}
+                          appearance="tinted"
+                          size="sm"
+                        >
+                          <Badge.Text>
+                            {walletStatusLabel(walletStatus)}
+                          </Badge.Text>
+                        </Badge.Root>
+                      )}
+                      <FeatureGate feature="ROUTINES">
+                        <ScoreTag
+                          score={cc?.topVisitScore ?? null}
+                          factoryScores={cc?.factoryVisitScores ?? []}
+                        />
+                      </FeatureGate>
+                      <PanelHeader.Actions data-tour="client-detail-actions">
+                        {clientData && (
+                          <EditClientModal
+                            client={clientData}
+                            onUpdateOptimistic={
+                              optimisticClient.updateOptimistic
+                            }
+                            onCommit={optimisticClient.commit}
+                            onRollback={optimisticClient.rollback}
+                          />
+                        )}
+                        {/* Cliente encerrado não recebe pedido: a ficha não tem
                           para onde levar. Ela sai daqui com o cabeçalho deste
                           cliente já preenchido — é a tela de onde o vendedor
                           sai para visitá-lo. */}
-                      {clientData && walletActive && (
-                        <OrderSheetButton
-                          canSelectSeller={canManage}
-                          clientId={clientData.id}
-                          cnpjDigits={clientData.cnpj.replace(/\D/g, "")}
-                          clientName={name}
-                        />
-                      )}
-                      {clientData?.companyClient && (
-                        <ClientMoreMenu
-                          companyClientId={clientData.companyClient.id}
-                          clientId={clientData.id}
-                          clientName={name}
-                          status={walletStatus}
-                          canManage={canManage}
-                          onChanged={handleSituationChanged}
-                          onTransferred={(newId) =>
-                            router.push(`/clients/${newId}/overview`)
-                          }
-                        />
-                      )}
-                    </PanelHeader.Actions>
-                  </PanelHeader.Tags>
-                </>
-              )}
-            </PanelHeader.Left>
-          </PanelHeader.Top>
-        </PanelHeader.Root>
+                        {clientData && walletActive && (
+                          <OrderSheetButton
+                            canSelectSeller={canManage}
+                            clientId={clientData.id}
+                            cnpjDigits={clientData.cnpj.replace(/\D/g, "")}
+                            clientName={name}
+                          />
+                        )}
+                        {clientData?.companyClient && (
+                          <ClientMoreMenu
+                            companyClientId={clientData.companyClient.id}
+                            clientId={clientData.id}
+                            clientName={name}
+                            status={walletStatus}
+                            canManage={canManage}
+                            onChanged={handleSituationChanged}
+                            onTransferred={(newId) =>
+                              router.push(`/clients/${newId}/overview`)
+                            }
+                          />
+                        )}
+                      </PanelHeader.Actions>
+                    </PanelHeader.Tags>
+                  </>
+                )}
+              </PanelHeader.Left>
+            </PanelHeader.Top>
+          </PanelHeader.Root>
 
-        {companyClientView && (
-          <WalletStatusBanner situation={companyClientView} />
-        )}
-      </div>
-
-      <div>
-        <Tabs.NavList data-tour="client-tabs">
-          <Tabs.NavItem href={`${basePath}/overview`}>Visão Geral</Tabs.NavItem>
-          <Tabs.NavItem href={`${basePath}/factories`}>Fábricas</Tabs.NavItem>
-          <Tabs.NavItem href={`${basePath}/orders`}>Pedidos</Tabs.NavItem>
-          {/* Fora do FeatureGate de propósito: a leitura sai dos PEDIDOS, não
-              do motor de rotina — quem só vende e fatura precisa dela igual. */}
-          <Tabs.NavItem href={`${basePath}/products`}>Produtos</Tabs.NavItem>
-          {/* Tratativas de problema (mercadoria, pagamento, entrega) — também
-              fora do gate: reclamação de cliente é operação básica. */}
-          <Tabs.NavItem href={`${basePath}/support`}>Reclamações</Tabs.NavItem>
-          {/* Visita, estoque estimado e score são o motor de rotina: um
-              recurso só, e um plano que não o tem não tem nenhum dos três. */}
-          <FeatureGate feature="ROUTINES">
-            {/* Visitas e ligações do cliente — a mesma parada da agenda. */}
-            {/* "Visitas", e não "Agenda": a aba é o histórico e as próximas
-                visitas DESTE cliente; "Agenda" é a semana do vendedor
-                (crítica de 23/11/2026). */}
-            <Tabs.NavItem href={`${basePath}/visits`}>Visitas</Tabs.NavItem>
-            <Tabs.NavItem href={`${basePath}/stock`}>
-              Estoque Estimado
-            </Tabs.NavItem>
-            <Tabs.NavItem href={`${basePath}/score`}>Score</Tabs.NavItem>
-          </FeatureGate>
-        </Tabs.NavList>
+          {companyClientView && (
+            <WalletStatusBanner situation={companyClientView} />
+          )}
+        </div>
 
         {routeValue ? (
           // A ficha desce inteira, com o estado otimista junto: a aba Visão
-          // Geral lia os mesmos campos por uma segunda query, que só saía
+          // geral lia os mesmos campos por uma segunda query, que só saía
           // depois desta responder (ver `context.tsx`).
           <ClientRouteProvider value={routeValue}>
             {children}
@@ -346,7 +334,7 @@ export default function ClientLayout({
         ) : (
           <ClientDetailSkeleton />
         )}
-      </div>
-    </PageContent>
+      </PageContent>
+    </SubNavLayout>
   );
 }

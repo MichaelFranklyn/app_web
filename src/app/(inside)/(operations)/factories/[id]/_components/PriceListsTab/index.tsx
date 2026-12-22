@@ -25,12 +25,11 @@ import {
 
 interface Props {
   companyFactoryId: string;
-  factoryId: string;
 }
 
 const getConnection = (d: FactoryPriceListsData) => d.factory_price_lists;
 
-export function PriceListsTab({ companyFactoryId, factoryId }: Props) {
+export function PriceListsTab({ companyFactoryId }: Props) {
   // Sem teto fixo: o `first: 50` que estava aqui cobria a fábrica comum e, no
   // dia em que não cobrisse, esconderia o 51º registro sem nada na tela dizer.
   // O hook confere o `totalCount` e rebusca pelo total quando ele passa.
@@ -64,13 +63,11 @@ export function PriceListsTab({ companyFactoryId, factoryId }: Props) {
   });
   const priceLists = optimistic.items;
   const nameById = new Map(priceLists.map((pl) => [pl.id, pl.name]));
-  const activeLists = priceLists
-    .filter((pl) => pl.isActive)
-    .map(({ id, name, region }) => ({ id, name, region }));
+  const activeCount = priceLists.filter((pl) => pl.isActive).length;
 
   return (
     <div className="flex flex-col gap-16">
-      <ActiveListsNotice activeCount={activeLists.length} />
+      <ActiveListsNotice activeCount={activeCount} />
       <Table.Root data-tour="prices-table">
         <Table.CardHead>
           <Table.CardHead.Title>
@@ -86,12 +83,6 @@ export function PriceListsTab({ companyFactoryId, factoryId }: Props) {
                 companyFactoryId,
                 onAdded: () => refetch(),
                 onAddOptimistic: optimistic.addOptimistic,
-              }}
-              importProps={{
-                companyFactoryId,
-                factoryId,
-                onImported: () => refetch(),
-                activeLists,
               }}
               cloneProps={{
                 companyFactoryId,

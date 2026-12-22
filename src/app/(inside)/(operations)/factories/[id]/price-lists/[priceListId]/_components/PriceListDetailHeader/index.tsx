@@ -1,9 +1,9 @@
 "use client";
 
 import { Badge } from "@/components/Badges";
-import { Breadcrumb } from "@/components/Breadcrumb";
 import { PanelHeader } from "@/components/PanelHeader";
 import { PAGE_HEADING } from "@/utils/modules";
+import { FactoryBreadcrumb } from "../../../../_components/FactoryBreadcrumb";
 import { formatDateDMY } from "@/utils/format/masks";
 import { Zap } from "lucide-react";
 import { CompanyFactoryDetail } from "../../../../interface";
@@ -45,15 +45,11 @@ export function PriceListDetailHeader({
 
   return (
     <div className="flex flex-col gap-8">
-      <Breadcrumb.Root>
-        <Breadcrumb.Item href={`${basePath}/price-lists`}>
-          Preços
-        </Breadcrumb.Item>
-        <Breadcrumb.Separator />
-        <Breadcrumb.Item>
-          {loading && !priceList ? "Carregando…" : (priceList?.name ?? "—")}
-        </Breadcrumb.Item>
-      </Breadcrumb.Root>
+      <FactoryBreadcrumb
+        current={
+          loading && !priceList ? "Carregando…" : (priceList?.name ?? "—")
+        }
+      />
 
       <PanelHeader.Root>
         <PanelHeader.Top>

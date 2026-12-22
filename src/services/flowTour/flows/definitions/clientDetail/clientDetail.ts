@@ -11,6 +11,8 @@ import { FLOW_ROUTES } from "../../routes";
  * e Score apareciam como se existissem para todo mundo, quando os três são o
  * motor de rotina e somem juntos no plano que não o contratou. Quem lia a lista
  * procurava uma aba que não estava lá — ou não encontrava as que estavam.
+ *
+ * Version 3: as abas viraram o menu do cliente, à esquerda.
  */
 export const clientDetailFlow: FlowDefinition = {
   key: CLIENT_DETAIL_FLOW,
@@ -18,7 +20,7 @@ export const clientDetailFlow: FlowDefinition = {
   description: "Entenda as seções e ações da ficha do cliente.",
   group: "Páginas de detalhe",
   route: FLOW_ROUTES.clientDetail,
-  version: 2,
+  version: 3,
   autoStart: true,
   steps: [
     {
@@ -30,11 +32,11 @@ export const clientDetailFlow: FlowDefinition = {
       align: "end",
     },
     {
-      element: '[data-tour="client-tabs"]',
-      title: "Seções do cliente",
+      element: '[data-tour="client-menu"]',
+      title: "Menu do cliente",
       description:
-        "Cada aba mostra um lado do relacionamento: as Fábricas que ele compra, os Pedidos, os Produtos que ele leva e as Reclamações abertas. Com o módulo de rotina, entram também Visitas, Estoque Estimado e Score.",
-      side: "bottom",
+        "Tudo deste cliente está neste menu: as Fábricas que ele compra, os Pedidos, os Produtos que ele leva e as Reclamações abertas. Com o módulo de rotina, entram também Visitas, Estoque estimado e Score.",
+      side: "right",
       align: "start",
     },
   ],

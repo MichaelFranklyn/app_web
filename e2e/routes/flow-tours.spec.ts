@@ -255,3 +255,22 @@ for (const rota of Object.keys(DADOS)) {
     });
   }
 }
+
+test("sair da tela fecha o tour", async ({ page }) => {
+  // Aberto numa tela, o tour continuava por cima da seguinte e travava os
+  // cliques. A volta do navegador troca a rota sem recarregar a página.
+  await mockGraphql(page, { ...TOUR_HANDLERS, ...DADOS["/support"] });
+  const flow = Object.values(FLOWS).find((f) => f.route === "/support")!;
+
+  await page.goto("/priorities");
+  await page.locator('a[href="/support"]').first().click();
+  await page.waitForURL("**/support");
+  await page.getByRole("button", { name: "Ajuda e tutoriais" }).click();
+  await page.getByText(flow.label).click();
+  const contador = page.getByText(/^\d+ de \d+$/);
+  await expect(contador).toBeVisible({ timeout: 15_000 });
+
+  await page.goBack();
+  await page.waitForURL("**/priorities");
+  await expect(contador).toHaveCount(0);
+});

@@ -25,9 +25,8 @@ const getTemplates = (d: ImportTemplatesData) => d.importTemplates;
 
 export function ImportTemplateTab({ factoryId }: Props) {
   const pathname = usePathname();
-  // O modelo de tabela é salvo dentro do fluxo de importação: este link abre a
-  // aba Tabelas com o modal já aberto (?import=price-list).
-  const importHref = `${pathname.replace(/\/import-template\/?$/, "")}/price-lists?import=price-list`;
+  // O modelo de tabela é salvo dentro da própria importação.
+  const importHref = `${pathname.replace(/\/import-template\/?$/, "")}/price-lists/import`;
 
   const listInput = useMemo(
     () => buildImportTemplatesInput(factoryId),

@@ -1,26 +1,6 @@
 import { gql } from "@apollo/client";
 
-/** Extrai a grade de células de um PDF no backend (pdfplumber). Excel/CSV são lidos no browser. */
-export const EXTRACT_ORDER_FILE_MUTATION = gql`
-  mutation ExtractOrderFile($input: ExtractOrderFileInput!) {
-    extractOrderFile(input: $input) {
-      status
-      message
-      data {
-        fileType
-        rows
-        unreadableRows
-        items {
-          sku
-          name
-          quantity
-          unitPrice
-          ipiRate
-        }
-      }
-    }
-  }
-`;
+export { EXTRACT_ORDER_FILE_MUTATION } from "@/app/(inside)/(operations)/_shared/orderFile/gql";
 
 /** Casa SKU→produto/nível/preço na(s) tabela(s) ativa(s) da fábrica do pedido. Não grava nada. */
 export const PREVIEW_ORDER_IMPORT_MUTATION = gql`

@@ -75,6 +75,9 @@ const treatedLabel = (visit: ClientVisit): string => {
   return names.length === 0 ? "—" : abbreviate(names);
 };
 
+const sellerLabel = (visit: ClientVisit): string =>
+  visit.day?.schedule?.seller?.name ?? visit.day?.schedule?.owner?.name ?? "—";
+
 const clientLabel = (visit: ClientVisit): string =>
   clientDisplayName(visit.clientFactoryLink?.client, "Cliente");
 
@@ -165,194 +168,222 @@ export default function VisitsContent() {
       </Table.CardHead>
 
       {/* Abaixo do desktop cada visita vira um cartão: as 8 colunas rolando de lado escondiam as ações. */}
-      <Table.Table cards>
-        <Table.Header>
-          <Table.Row>
-            <Table.Head
-              sortKey="date"
-              sortFirst="desc"
-              title={CLIENT_VISIT_COLUMN_HELP.date}
-            >
-              Data
-            </Table.Head>
-            {/* Motivo e fábricas tratadas saem de listas de fábricas por visita:
+      {/* `@container`: a largura que sobra depende do menu principal (aberto ou
+          recolhido), e não só da janela. Coluna que sai desce para a vizinha. */}
+      <div className="@container">
+        <Table.Table cards>
+          <Table.Header>
+            <Table.Row>
+              <Table.Head
+                sortKey="date"
+                sortFirst="desc"
+                title={CLIENT_VISIT_COLUMN_HELP.date}
+              >
+                Data
+              </Table.Head>
+              {/* Motivo e fábricas tratadas saem de listas de fábricas por visita:
                 não há um valor único por linha para comparar. */}
-            {/* Duas colunas "Motivo" lado a lado não diziam qual era qual
+              {/* Duas colunas "Motivo" lado a lado não diziam qual era qual
                 (crítica de 23/11/2026): esta é o porquê de ir; a outra, o
                 porquê do resultado. */}
-            <Table.Head title={CLIENT_VISIT_COLUMN_HELP.focus}>
-              Por que ir
-            </Table.Head>
-            <Table.Head title={CLIENT_VISIT_COLUMN_HELP.treated}>
-              Fábricas tratadas
-            </Table.Head>
-            <Table.Head
-              sortKey="seller"
-              title={CLIENT_VISIT_COLUMN_HELP.seller}
-            >
-              Responsável
-            </Table.Head>
-            <Table.Head
-              sortKey="status"
-              title={CLIENT_VISIT_COLUMN_HELP.status}
-            >
-              Status
-            </Table.Head>
-            <Table.Head
-              sortKey="outcome"
-              title={CLIENT_VISIT_COLUMN_HELP.outcome}
-            >
-              Resultado
-            </Table.Head>
-            <Table.Head
-              sortKey="outcomeReason"
-              title={CLIENT_VISIT_COLUMN_HELP.outcomeReason}
-            >
-              Motivo do resultado
-            </Table.Head>
-            <Table.Head
-              className="text-right"
-              title={CLIENT_VISIT_COLUMN_HELP.actions}
-            >
-              Ações
-            </Table.Head>
-          </Table.Row>
-        </Table.Header>
-        <Table.Body>
-          {visits.length === 0 ? (
-            <Table.Row>
-              <Table.Cell colSpan={8}>
-                <EmptyState.Root flat>
-                  <EmptyState.Icon>
-                    <CalendarCheck />
-                  </EmptyState.Icon>
-                  <EmptyState.Title>
-                    {table.totalUnfiltered > 0
-                      ? "Nada encontrado"
-                      : "Nenhuma visita ou ligação na agenda"}
-                  </EmptyState.Title>
-                  <EmptyState.Description>
-                    {table.totalUnfiltered > 0
-                      ? "Ajuste os filtros para encontrar a visita ou a ligação."
-                      : "As visitas e ligações deste cliente aparecem aqui, de qualquer agenda da empresa."}
-                  </EmptyState.Description>
-                </EmptyState.Root>
-              </Table.Cell>
+              <Table.Head title={CLIENT_VISIT_COLUMN_HELP.focus}>
+                Por que ir
+              </Table.Head>
+              <Table.Head title={CLIENT_VISIT_COLUMN_HELP.treated}>
+                Fábricas tratadas
+              </Table.Head>
+              <Table.Head
+                sortKey="seller"
+                title={CLIENT_VISIT_COLUMN_HELP.seller}
+                className="desktop:@max-[800px]:hidden"
+              >
+                Responsável
+              </Table.Head>
+              <Table.Head
+                sortKey="status"
+                title={CLIENT_VISIT_COLUMN_HELP.status}
+              >
+                Status
+              </Table.Head>
+              <Table.Head
+                sortKey="outcome"
+                title={CLIENT_VISIT_COLUMN_HELP.outcome}
+              >
+                Resultado
+              </Table.Head>
+              <Table.Head
+                sortKey="outcomeReason"
+                title={CLIENT_VISIT_COLUMN_HELP.outcomeReason}
+                className="desktop:@max-[1000px]:hidden"
+              >
+                Motivo do resultado
+              </Table.Head>
+              <Table.Head
+                className="text-right"
+                title={CLIENT_VISIT_COLUMN_HELP.actions}
+              >
+                Ações
+              </Table.Head>
             </Table.Row>
-          ) : (
-            visits.map((v) => (
-              <Table.Row key={v.id} className="group">
-                {/* Tipo junto da data, não em coluna própria: a tabela já tem
-                    8 colunas e uma nona a faria rolar na horizontal. */}
-                <Table.Cell label="Data">
-                  <Table.CellText variant="dim">
-                    {formatDate(v.day?.date ?? v.actualVisitAt)}
-                  </Table.CellText>
-                  {/* No cartão (<1024px) o tipo sai daqui e vai para a linha
-                      das ações, ao lado da situação (14/11/2026). */}
-                  <Badge.ContactType
-                    contactType={v.contactType}
-                    className="max-desktop:hidden mt-2 flex"
-                  />
-                </Table.Cell>
-                <Table.Cell card="title">
-                  {/* O motivo combinado por quem marcou vem primeiro; as
-                      fábricas do foco, quando houver, ficam como apoio. */}
-                  <Table.CellText variant="strong">
-                    {v.reason ?? focusLabel(v)}
-                  </Table.CellText>
-                  {v.reason && focusLabel(v) !== "—" && (
-                    <Table.CellText variant="dim">
-                      {focusLabel(v)}
-                    </Table.CellText>
-                  )}
-                </Table.Cell>
-                <Table.Cell label="Fábricas tratadas">
-                  <Table.CellText variant="dim">
-                    {treatedLabel(v)}
-                  </Table.CellText>
-                </Table.Cell>
-                <Table.Cell label="Responsável">
-                  <Table.CellText variant="dim">
-                    {v.day?.schedule?.seller?.name ??
-                      v.day?.schedule?.owner?.name ??
-                      "—"}
-                  </Table.CellText>
-                </Table.Cell>
-                <Table.Cell card="status">
-                  <div className="flex flex-wrap items-center gap-8">
-                    <Badge.Root
-                      color={VISIT_STATUS_COLOR[v.status]}
-                      appearance="tinted"
-                    >
-                      <Badge.Text>{VISIT_STATUS_LABEL[v.status]}</Badge.Text>
-                    </Badge.Root>
-                    {/* Só no cartão: no desktop o tipo fica junto da data. */}
-                    <Badge.ContactType
-                      contactType={v.contactType}
-                      className="desktop:hidden"
-                    />
-                  </div>
-                </Table.Cell>
-                <Table.Cell label="Resultado">
-                  {v.outcome ? (
-                    <Badge.Root
-                      color={VISIT_OUTCOME_COLOR[v.outcome]}
-                      appearance="tinted"
-                    >
-                      <Badge.Text>{VISIT_OUTCOME_LABEL[v.outcome]}</Badge.Text>
-                    </Badge.Root>
-                  ) : (
-                    <Title variant="body-xs" color="muted">
-                      —
-                    </Title>
-                  )}
-                </Table.Cell>
-                <Table.Cell label="Motivo do resultado">
-                  <Table.CellText variant="dim">
-                    {v.outcomeReason ?? "—"}
-                  </Table.CellText>
-                </Table.Cell>
-                <Table.Cell card="actions">
-                  <VisitRowActions
-                    stock={{
-                      visitId: v.id,
-                      clientName: clientLabel(v),
-                      onSaved: () => refetch(),
-                    }}
-                    edit={{
-                      visit: {
-                        id: v.id,
-                        status: v.status,
-                        outcome: v.outcome,
-                        outcomeReason: v.outcomeReason,
-                        notes: v.notes,
-                      },
-                      onUpdateOptimistic: (visitId, updates) =>
-                        optimistic.updateOptimistic(
-                          visitId,
-                          updates as Partial<ClientVisit>
-                        ),
-                      onCommit: optimistic.commit,
-                      onRollback: optimistic.rollback,
-                    }}
-                    remove={{
-                      visitId: v.id,
-                      visitLabel: `de ${formatDate(
-                        v.day?.date ?? v.actualVisitAt
-                      )}`,
-                      onDeleted: () => refetch(),
-                      onRemoveOptimistic: optimistic.removeOptimistic,
-                      onCommit: optimistic.commit,
-                      onRollback: optimistic.rollback,
-                    }}
-                  />
+          </Table.Header>
+          <Table.Body>
+            {visits.length === 0 ? (
+              <Table.Row>
+                <Table.Cell colSpan={8}>
+                  <EmptyState.Root flat>
+                    <EmptyState.Icon>
+                      <CalendarCheck />
+                    </EmptyState.Icon>
+                    <EmptyState.Title>
+                      {table.totalUnfiltered > 0
+                        ? "Nada encontrado"
+                        : "Nenhuma visita ou ligação na agenda"}
+                    </EmptyState.Title>
+                    <EmptyState.Description>
+                      {table.totalUnfiltered > 0
+                        ? "Ajuste os filtros para encontrar a visita ou a ligação."
+                        : "As visitas e ligações deste cliente aparecem aqui, de qualquer agenda da empresa."}
+                    </EmptyState.Description>
+                  </EmptyState.Root>
                 </Table.Cell>
               </Table.Row>
-            ))
-          )}
-        </Table.Body>
-      </Table.Table>
+            ) : (
+              visits.map((v) => (
+                <Table.Row key={v.id} className="group">
+                  {/* Tipo junto da data, não em coluna própria: a tabela já tem
+                    8 colunas e uma nona a faria rolar na horizontal. */}
+                  <Table.Cell label="Data">
+                    <Table.CellText variant="dim">
+                      {formatDate(v.day?.date ?? v.actualVisitAt)}
+                    </Table.CellText>
+                    {/* No cartão (<1024px) o tipo sai daqui e vai para a linha
+                      das ações, ao lado da situação (14/11/2026). */}
+                    <Badge.ContactType
+                      contactType={v.contactType}
+                      className="max-desktop:hidden mt-2 flex"
+                    />
+                  </Table.Cell>
+                  <Table.Cell card="title">
+                    {/* O motivo combinado por quem marcou vem primeiro; as
+                      fábricas do foco, quando houver, ficam como apoio. */}
+                    <Table.CellText variant="strong">
+                      {v.reason ?? focusLabel(v)}
+                    </Table.CellText>
+                    {v.reason && focusLabel(v) !== "—" && (
+                      <Table.CellText variant="dim">
+                        {focusLabel(v)}
+                      </Table.CellText>
+                    )}
+                    <Table.CellText
+                      variant="dim"
+                      wrap={false}
+                      className="desktop:@max-[800px]:block hidden"
+                    >
+                      {sellerLabel(v)}
+                    </Table.CellText>
+                  </Table.Cell>
+                  <Table.Cell label="Fábricas tratadas">
+                    <Table.CellText variant="dim">
+                      {treatedLabel(v)}
+                    </Table.CellText>
+                  </Table.Cell>
+                  <Table.Cell
+                    label="Responsável"
+                    className="desktop:@max-[800px]:hidden"
+                  >
+                    <Table.CellText variant="dim">
+                      {sellerLabel(v)}
+                    </Table.CellText>
+                  </Table.Cell>
+                  <Table.Cell card="status">
+                    <div className="flex flex-wrap items-center gap-8">
+                      <Badge.Root
+                        color={VISIT_STATUS_COLOR[v.status]}
+                        appearance="tinted"
+                      >
+                        <Badge.Text>{VISIT_STATUS_LABEL[v.status]}</Badge.Text>
+                      </Badge.Root>
+                      {/* Só no cartão: no desktop o tipo fica junto da data. */}
+                      <Badge.ContactType
+                        contactType={v.contactType}
+                        className="desktop:hidden"
+                      />
+                    </div>
+                  </Table.Cell>
+                  <Table.Cell label="Resultado">
+                    {v.outcome ? (
+                      <Badge.Root
+                        color={VISIT_OUTCOME_COLOR[v.outcome]}
+                        appearance="tinted"
+                      >
+                        <Badge.Text>
+                          {VISIT_OUTCOME_LABEL[v.outcome]}
+                        </Badge.Text>
+                      </Badge.Root>
+                    ) : (
+                      <Title variant="body-xs" color="muted">
+                        —
+                      </Title>
+                    )}
+                    {v.outcomeReason && (
+                      <Table.CellText
+                        variant="dim"
+                        wrap={false}
+                        className="desktop:@max-[1000px]:block hidden whitespace-normal"
+                      >
+                        {v.outcomeReason}
+                      </Table.CellText>
+                    )}
+                  </Table.Cell>
+                  <Table.Cell
+                    label="Motivo do resultado"
+                    className="desktop:@max-[1000px]:hidden"
+                  >
+                    <Table.CellText variant="dim">
+                      {v.outcomeReason ?? "—"}
+                    </Table.CellText>
+                  </Table.Cell>
+                  <Table.Cell card="actions">
+                    <VisitRowActions
+                      stock={{
+                        visitId: v.id,
+                        clientName: clientLabel(v),
+                        onSaved: () => refetch(),
+                      }}
+                      edit={{
+                        visit: {
+                          id: v.id,
+                          status: v.status,
+                          outcome: v.outcome,
+                          outcomeReason: v.outcomeReason,
+                          notes: v.notes,
+                        },
+                        onUpdateOptimistic: (visitId, updates) =>
+                          optimistic.updateOptimistic(
+                            visitId,
+                            updates as Partial<ClientVisit>
+                          ),
+                        onCommit: optimistic.commit,
+                        onRollback: optimistic.rollback,
+                      }}
+                      remove={{
+                        visitId: v.id,
+                        visitLabel: `de ${formatDate(
+                          v.day?.date ?? v.actualVisitAt
+                        )}`,
+                        onDeleted: () => refetch(),
+                        onRemoveOptimistic: optimistic.removeOptimistic,
+                        onCommit: optimistic.commit,
+                        onRollback: optimistic.rollback,
+                      }}
+                    />
+                  </Table.Cell>
+                </Table.Row>
+              ))
+            )}
+          </Table.Body>
+        </Table.Table>
+      </div>
       <Table.Footer>
         <Table.Footer.Info>
           {visitsLoading && visits.length > 0 && (

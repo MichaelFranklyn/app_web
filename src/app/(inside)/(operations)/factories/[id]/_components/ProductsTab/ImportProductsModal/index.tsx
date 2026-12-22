@@ -57,10 +57,10 @@ export function ImportProductsModal({
     }
   };
 
-  // Mantém o loading no botão até a página de tabelas de preço carregar (a
+  // Mantém o loading no botão até a página de importação carregar (a
   // navegação desmonta este modal ao entrar).
   const goToPriceListImport = () =>
-    redirect(`/factories/${companyFactoryId}/price-lists?import=price-list`);
+    redirect(`/factories/${companyFactoryId}/price-lists/import`);
 
   const handleImport = async () => {
     if (pendingRows?.length) await runImport(pendingRows);

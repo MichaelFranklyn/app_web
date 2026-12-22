@@ -42,14 +42,16 @@ export function FactoryScoreGrid({ scores, onSelect }: Props) {
 
   return (
     <div className="flex flex-col gap-16">
-      <div className="desktop:grid-cols-3 tablet:grid-cols-2 grid grid-cols-1 gap-12">
-        {[...urgent, ...visibleCalm].map((score) => (
-          <FactoryScoreCard
-            key={score.clientFactoryLink?.id ?? score.scoreDate}
-            score={score}
-            onSelect={onSelect}
-          />
-        ))}
+      <div className="@container">
+        <div className="desktop:grid-cols-3 desktop:@max-[800px]:grid-cols-2 tablet:grid-cols-2 grid grid-cols-1 gap-12">
+          {[...urgent, ...visibleCalm].map((score) => (
+            <FactoryScoreCard
+              key={score.clientFactoryLink?.id ?? score.scoreDate}
+              score={score}
+              onSelect={onSelect}
+            />
+          ))}
+        </div>
       </div>
 
       {hidden > 0 && (

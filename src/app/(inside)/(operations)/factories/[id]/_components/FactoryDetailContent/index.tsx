@@ -1,12 +1,10 @@
-import { EmptyState } from "@/components/EmptyState";
-import { PageContent } from "@/components/PageContent";
 import { executeServerQueries } from "@/services/graphql/getDataServer";
-import { Factory } from "lucide-react";
 import { ReactNode } from "react";
 import { revalidateFactoryDetail } from "../../actions";
 import { COMPANY_FACTORY_DETAIL_QUERY } from "../../gql";
 import { CompanyFactoryDetail } from "../../interface";
 import { FactoryDetailShell } from "../FactoryDetailShell";
+import { FactoryNotFound } from "../FactoryNotFound";
 
 interface QueryResult {
   company_factory_detail: CompanyFactoryDetail | null;
@@ -27,24 +25,7 @@ export async function FactoryDetailContent({ id, children }: Props) {
       },
     });
 
-  if (!cf) {
-    return (
-      <div className="flex min-h-[60vh] items-center justify-center px-32 py-[28px]">
-        <EmptyState.Root className="max-w-105">
-          <EmptyState.Icon>
-            <Factory />
-          </EmptyState.Icon>
-          <EmptyState.Title>Fábrica não encontrada</EmptyState.Title>
-          <EmptyState.Description>
-            A fábrica que você procura não existe ou não está vinculada à sua
-            empresa.
-          </EmptyState.Description>
-        </EmptyState.Root>
-      </div>
-    );
-  }
-
-  const basePath = `/factories/${id}`;
+  if (!cf) return <FactoryNotFound />;
 
   const onRefetch = async () => {
     "use server";
@@ -52,14 +33,8 @@ export async function FactoryDetailContent({ id, children }: Props) {
   };
 
   return (
-    <PageContent>
-      <FactoryDetailShell
-        companyFactory={cf}
-        basePath={basePath}
-        onRefetch={onRefetch}
-      >
-        {children}
-      </FactoryDetailShell>
-    </PageContent>
+    <FactoryDetailShell companyFactory={cf} onRefetch={onRefetch}>
+      {children}
+    </FactoryDetailShell>
   );
 }

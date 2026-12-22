@@ -10,9 +10,9 @@ interface FactoryDetailContextValue {
    * faturados (ver `ApplyCommissionRateModal`).
    *
    * Mora no contexto porque quem PEDE e quem MOSTRA estão em subárvores
-   * diferentes: o pedido nasce ao salvar o vínculo (modal do cabeçalho, visível
-   * em qualquer aba) ou no botão ao lado da comissão (aba Visão geral), e o
-   * modal é montado uma vez só, no cabeçalho.
+   * diferentes: o pedido nasce ao salvar o vínculo (modal do cabeçalho)
+   * ou no botão ao lado da comissão, os dois na Visão geral, e o modal é
+   * montado uma vez só, na casca da fábrica (`FactoryDetailShell`).
    */
   applyRatePrompt: boolean;
   setApplyRatePrompt: (open: boolean) => void;

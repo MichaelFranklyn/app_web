@@ -11,10 +11,7 @@ export function PriceListDetailSkeleton() {
     <div className="flex flex-col gap-20">
       {/* Cabeçalho — espelha PriceListDetailHeader (breadcrumb + PanelHeader). */}
       <div className="flex flex-col gap-8">
-        <div className="flex items-center gap-6">
-          <Loading.Skeleton text="body-sm" className="w-16" />
-          <Loading.Skeleton text="body-sm" className="w-32" />
-        </div>
+        <Loading.Skeleton text="body-sm" className="w-64 max-w-full" />
         <PanelHeader.Root>
           <PanelHeader.Top>
             <PanelHeader.Left>

@@ -1,4 +1,5 @@
 import { UserData } from "@/app/(auth)/login/interface";
+import { SubNavLayout } from "@/components/SubNavLayout";
 import { getServerCookie } from "@/utils/cookies/serverCookie";
 
 import { SettingsNav } from "./_components/SettingsNav";
@@ -19,13 +20,8 @@ export default async function SettingsLayout({
 }) {
   const userData = await getServerCookie<UserData>("userData");
   return (
-    // Sem gap: cada tela traz o próprio respiro (`PageContent`), e o menu se
-    // alinha a ele — no desktop, o mesmo topo do título da tela.
-    <div className="desktop:grid-cols-[220px_minmax(0,1fr)] grid grid-cols-1">
-      <aside className="desktop:sticky desktop:top-0 desktop:self-start desktop:py-[28px] desktop:pl-32 min-w-0">
-        <SettingsNav role={userData?.role} />
-      </aside>
-      <div className="min-w-0">{children}</div>
-    </div>
+    <SubNavLayout nav={<SettingsNav role={userData?.role} />}>
+      {children}
+    </SubNavLayout>
   );
 }
